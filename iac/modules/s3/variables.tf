@@ -13,3 +13,8 @@ variable "kms_key_arn" {
   description = "KMS key ARN for S3 encryption"
   type        = string
 }
+
+variable "logging_bucket_name" {
+  description = "Destination bucket for S3 access logs"
+  type        = string
+}
