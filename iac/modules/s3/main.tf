@@ -1,4 +1,5 @@
 resource "aws_s3_bucket" "this" {
+  #checkov:skip=CKV_AWS_144: Single-region deployment by design. State versioning provides recovery from accidental changes.  
   bucket = var.bucket_name
 
   force_destroy = false
@@ -99,4 +100,10 @@ resource "aws_s3_bucket_policy" "this" {
       }
     ]
   })
+}
+
+
+resource "aws_s3_bucket_notification" "this" {
+  bucket      = aws_s3_bucket.this.id
+  eventbridge = true
 }
