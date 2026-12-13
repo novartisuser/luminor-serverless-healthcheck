@@ -12,8 +12,4 @@ module "tfstate_bucket" {
     DataClassification = "confidential"
   }
 
-  depends_on = [
-    aws_s3_bucket_ownership_controls.access_logs,
-    aws_s3_bucket_server_side_encryption_configuration.access_logs
-  ]
 }
