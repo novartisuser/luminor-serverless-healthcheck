@@ -1,0 +1,54 @@
+name: Luminor Infrastructure Deployment
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+    paths:
+      - 'iac/**'
+      - 'lambda/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - '.github/workflows/infra-deploy.yaml'
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci-iac:
+    name: CI - IaC
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+
+      - name: Terraform Format
+        run: terraform fmt -check -recursive iac
+
+      - name: Terraform Init
+        working-directory: iac/bootstrap
+        run: terraform init -backend=false -input=false
+
+      - name: Terraform Validate
+        working-directory: iac/bootstrap
+        run: terraform validate
+
+      - name: Run Checkov
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: iac
+          framework: terraform
+          soft_fail: false
