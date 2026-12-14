@@ -61,3 +61,18 @@ variable "signing_profile_version_arn" {
   description = "Trusted Lambda signing profile version ARN"
   type        = string
 }
+
+variable "lambda_package_bucket" {
+  description = "S3 bucket containing the signed Lambda package"
+  type        = string
+}
+
+variable "lambda_package_key" {
+  description = "S3 object key of the signed Lambda package"
+  type        = string
+}
+
+variable "lambda_package_version" {
+  description = "S3 object version of the signed Lambda package"
+  type        = string
+}

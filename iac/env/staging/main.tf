@@ -171,7 +171,9 @@ module "lambda" {
 
   resource_name                  = module.labels.id
   execution_role_arn             = module.roles.lambda_execution_role_arn
-  package_path                   = var.lambda_package_path
+  package_bucket                 = var.lambda_package_bucket
+  package_key                    = var.lambda_package_key
+  package_version                = var.lambda_package_version
   package_hash                   = var.lambda_package_hash
   signing_profile_version_arn    = var.signing_profile_version_arn
   memory_size                    = var.lambda_memory_size

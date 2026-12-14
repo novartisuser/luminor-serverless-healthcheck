@@ -23,8 +23,10 @@ resource "aws_lambda_function" "this" {
   handler       = "handler.lambda_handler"
   architectures = ["x86_64"]
 
-  filename         = var.package_path
-  source_code_hash = var.package_hash
+  s3_bucket         = var.package_bucket
+  s3_key            = var.package_key
+  s3_object_version = var.package_version
+  source_code_hash  = var.package_hash
 
   code_signing_config_arn = aws_lambda_code_signing_config.this.arn
 

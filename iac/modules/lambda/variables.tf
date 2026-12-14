@@ -14,13 +14,28 @@ variable "runtime" {
   default     = "python3.13"
 }
 
-variable "package_path" {
-  description = "Path to the Lambda deployment ZIP package"
+# variable "package_path" {
+#   description = "Path to the Lambda deployment ZIP package"
+#   type        = string
+# }
+
+variable "package_bucket" {
+  description = "S3 bucket containing the signed Lambda package"
   type        = string
 }
 
 variable "package_hash" {
   description = "Base64-encoded SHA256 hash of the Lambda package"
+  type        = string
+}
+
+variable "package_key" {
+  description = "S3 object key of the signed Lambda package"
+  type        = string
+}
+
+variable "package_version" {
+  description = "S3 object version of the signed Lambda package"
   type        = string
 }
 
