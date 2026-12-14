@@ -1,8 +1,6 @@
 data "aws_caller_identity" "current" {}
 
-########### New access logging bucket ###########
-
-module "new_access_logs_bucket" {
+module "access_logs_bucket" {
   #checkov:skip=CKV_AWS_145: SSE-S3 is used for S3 server access log delivery.
   source = "../modules/s3"
 
@@ -22,9 +20,7 @@ module "new_access_logs_bucket" {
   }
 }
 
-########### New Terraform state bucket ###########
-
-module "new_tfstate_bucket" {
+module "tfstate_bucket" {
   source = "../modules/s3"
 
   bucket_name = "shared-health-check-tfstate-${data.aws_caller_identity.current.account_id}"
@@ -32,7 +28,7 @@ module "new_tfstate_bucket" {
   sse_algorithm           = "aws:kms"
   kms_key_arn             = module.kms.key_arn
   enable_access_logging   = true
-  logging_bucket_name     = module.new_access_logs_bucket.bucket_name
+  logging_bucket_name     = module.access_logs_bucket.bucket_name
   enable_eventbridge      = true
   noncurrent_version_days = 365
 
@@ -41,7 +37,5 @@ module "new_tfstate_bucket" {
     DataClassification = "confidential"
   }
 
-  depends_on = [
-    module.new_access_logs_bucket
-  ]
+  depends_on = [module.access_logs_bucket]
 }
