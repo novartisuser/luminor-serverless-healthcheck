@@ -15,3 +15,8 @@ output "github_deployment_role_arns" {
     environment => role.arn
   }
 }
+
+output "tfstate_kms_key_arn" {
+  description = "KMS key ARN for Terraform state encryption"
+  value       = module.kms.key_arn
+}

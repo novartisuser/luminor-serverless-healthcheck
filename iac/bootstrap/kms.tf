@@ -1,7 +1,7 @@
 data "aws_iam_policy_document" "tfstate_kms" {
   #checkov:skip=CKV_AWS_111: KMS key policy applies only to the attached key.
   #checkov:skip=CKV_AWS_109: Account-level IAM delegation is required for key administration.
-  #checkov:skip=CKV_AWS_356: KMS key policies require a wildcard resource representing the attached key.  
+  #checkov:skip=CKV_AWS_356: KMS key policies require a wildcard resource representing the attached key.
 
   statement {
     sid    = "EnableIAMPermissions"
@@ -14,7 +14,26 @@ data "aws_iam_policy_document" "tfstate_kms" {
       ]
     }
 
-    actions   = ["kms:*"]
+    actions = [
+      "kms:DescribeKey",
+      "kms:GetKeyPolicy",
+      "kms:PutKeyPolicy",
+      "kms:UpdateKeyDescription",
+      "kms:EnableKey",
+      "kms:DisableKey",
+      "kms:EnableKeyRotation",
+      "kms:DisableKeyRotation",
+      "kms:GetKeyRotationStatus",
+      "kms:ScheduleKeyDeletion",
+      "kms:CancelKeyDeletion",
+      "kms:TagResource",
+      "kms:UntagResource",
+      "kms:ListResourceTags",
+      "kms:Encrypt",
+      "kms:Decrypt",
+      "kms:GenerateDataKey"
+    ]
+
     resources = ["*"]
   }
 }

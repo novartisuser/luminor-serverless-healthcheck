@@ -31,6 +31,14 @@ resource "aws_s3_bucket_public_access_block" "this" {
   restrict_public_buckets = true
 }
 
+resource "aws_s3_bucket_ownership_controls" "this" {
+  bucket = aws_s3_bucket.this.id
+
+  rule {
+    object_ownership = "BucketOwnerEnforced"
+  }
+}
+
 resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
   bucket = aws_s3_bucket.this.id
 
@@ -78,6 +86,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "this" {
 
 ########### State bucket configuration ###########
 resource "aws_s3_bucket_logging" "this" {
+  count  = var.enable_access_logging ? 1 : 0
   bucket = aws_s3_bucket.this.id
 
   target_bucket = var.logging_bucket_name
@@ -85,6 +94,7 @@ resource "aws_s3_bucket_logging" "this" {
 }
 
 resource "aws_s3_bucket_notification" "this" {
+  count       = var.enable_eventbridge ? 1 : 0
   bucket      = aws_s3_bucket.this.id
   eventbridge = true
 }

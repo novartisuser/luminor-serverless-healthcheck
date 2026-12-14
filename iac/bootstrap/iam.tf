@@ -1,3 +1,13 @@
+resource "aws_iam_openid_connect_provider" "github" {
+  url            = "https://token.actions.githubusercontent.com"
+  client_id_list = ["sts.amazonaws.com"]
+
+  tags = {
+    Name    = "${module.labels.id}-github-oidc"
+    Purpose = "github-actions-authentication"
+  }
+}
+
 module "deployment_labels" {
   source   = "../modules/labels"
   for_each = var.environments
@@ -10,15 +20,6 @@ module "deployment_labels" {
   label_order = var.resource_vars.label_order
 }
 
-resource "aws_iam_openid_connect_provider" "github" {
-  url            = "https://token.actions.githubusercontent.com"
-  client_id_list = ["sts.amazonaws.com"]
-
-  tags = {
-    Name    = "${module.labels.id}-github-oidc"
-    Purpose = "github-actions-authentication"
-  }
-}
 
 data "aws_iam_policy_document" "github_assume_role" {
   for_each = var.environments
@@ -104,6 +105,36 @@ data "aws_iam_policy_document" "terraform_state" {
     resources = [
       "${module.tfstate_bucket.bucket_arn}/${each.key}/terraform.tfstate.tflock"
     ]
+  }
+
+  statement {
+    sid    = "UseTerraformStateKMSKey"
+    effect = "Allow"
+
+    actions = [
+      "kms:Decrypt",
+      "kms:GenerateDataKey"
+    ]
+
+    resources = [
+      module.kms.key_arn
+    ]
+
+    condition {
+      test     = "StringEquals"
+      variable = "kms:ViaService"
+      values   = ["s3.${var.resource_vars.region}.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "kms:EncryptionContext:aws:s3:arn"
+
+      values = [
+        "${module.tfstate_bucket.bucket_arn}/${each.key}/terraform.tfstate",
+        "${module.tfstate_bucket.bucket_arn}/${each.key}/terraform.tfstate.tflock"
+      ]
+    }
   }
 }
 
