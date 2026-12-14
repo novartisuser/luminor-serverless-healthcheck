@@ -173,6 +173,7 @@ module "lambda" {
   execution_role_arn             = module.roles.lambda_execution_role_arn
   package_path                   = var.lambda_package_path
   package_hash                   = var.lambda_package_hash
+  signing_profile_version_arn    = var.signing_profile_version_arn
   memory_size                    = var.lambda_memory_size
   timeout                        = var.lambda_timeout
   reserved_concurrent_executions = var.lambda_reserved_concurrency

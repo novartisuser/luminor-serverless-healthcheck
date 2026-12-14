@@ -56,3 +56,8 @@ variable "lambda_package_hash" {
   description = "Base64-encoded SHA256 hash of the Lambda package"
   type        = string
 }
+
+variable "signing_profile_version_arn" {
+  description = "Trusted Lambda signing profile version ARN"
+  type        = string
+}

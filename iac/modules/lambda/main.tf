@@ -1,3 +1,17 @@
+resource "aws_lambda_code_signing_config" "this" {
+  description = "${var.resource_name}-code-signing"
+
+  allowed_publishers {
+    signing_profile_version_arns = [
+      var.signing_profile_version_arn
+    ]
+  }
+
+  policies {
+    untrusted_artifact_on_deployment = "Enforce"
+  }
+}
+
 resource "aws_lambda_function" "this" {
   #checkov:skip=CKV_AWS_116: Lambda is invoked synchronously by API Gateway. DLQs apply to asynchronous invocations.
 
@@ -11,6 +25,8 @@ resource "aws_lambda_function" "this" {
 
   filename         = var.package_path
   source_code_hash = var.package_hash
+
+  code_signing_config_arn = aws_lambda_code_signing_config.this.arn
 
   memory_size                    = var.memory_size
   timeout                        = var.timeout

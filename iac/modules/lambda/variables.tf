@@ -72,3 +72,8 @@ variable "resource_tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "signing_profile_version_arn" {
+  description = "Trusted AWS Signer profile version ARN"
+  type        = string
+}
