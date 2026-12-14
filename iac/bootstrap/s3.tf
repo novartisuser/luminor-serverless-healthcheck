@@ -31,7 +31,7 @@ module "tfstate_bucket" {
 
   sse_algorithm           = "aws:kms"
   kms_key_arn             = module.kms.key_arn
-  enable_access_logging   = true
+  enable_access_logging   = false
   logging_bucket_name     = module.access_logs_bucket.bucket_name
   enable_eventbridge      = true
   noncurrent_version_days = 365
