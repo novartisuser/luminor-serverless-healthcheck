@@ -149,3 +149,127 @@ resource "aws_iam_role_policy_attachment" "terraform_state" {
   role       = aws_iam_role.github_deploy[each.key].name
   policy_arn = aws_iam_policy.terraform_state[each.key].arn
 }
+
+
+data "aws_iam_policy_document" "lambda_artifacts" {
+  for_each = var.environments
+
+  statement {
+    sid    = "GetArtifactBucketLocation"
+    effect = "Allow"
+
+    actions = [
+      "s3:GetBucketLocation"
+    ]
+
+    resources = [
+      module.artifact_bucket[each.key].bucket_arn
+    ]
+  }
+
+  statement {
+    sid    = "ManageUnsignedArtifacts"
+    effect = "Allow"
+
+    actions = [
+      "s3:PutObject",
+      "s3:GetObject",
+      "s3:GetObjectVersion"
+    ]
+
+    resources = [
+      "${module.artifact_bucket[each.key].bucket_arn}/unsigned/*"
+    ]
+  }
+
+  statement {
+    sid    = "AccessSignedArtifacts"
+    effect = "Allow"
+
+    actions = [
+      "s3:PutObject",
+      "s3:GetObject",
+      "s3:GetObjectVersion"
+    ]
+
+    resources = [
+      "${module.artifact_bucket[each.key].bucket_arn}/signed/*"
+    ]
+  }
+
+  statement {
+    sid    = "StartSigningJob"
+    effect = "Allow"
+
+    actions = [
+      "signer:StartSigningJob",
+      "signer:GetSigningProfile"
+    ]
+
+    resources = [
+      module.signer[each.key].profile_arn
+    ]
+  }
+
+  statement {
+    sid    = "DescribeSigningJob"
+    effect = "Allow"
+
+    actions = [
+      "signer:DescribeSigningJob"
+    ]
+
+    resources = [
+      "arn:aws:signer:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:/signing-jobs/*"
+    ]
+  }
+
+  statement {
+    sid    = "UseArtifactKMSKey"
+    effect = "Allow"
+
+    actions = [
+      "kms:Decrypt",
+      "kms:GenerateDataKey"
+    ]
+
+    resources = [
+      module.artifact_kms[each.key].key_arn
+    ]
+
+    condition {
+      test     = "StringEquals"
+      variable = "kms:ViaService"
+      values   = ["s3.${var.resource_vars.region}.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringLike"
+      variable = "kms:EncryptionContext:aws:s3:arn"
+
+      values = [
+        "${module.artifact_bucket[each.key].bucket_arn}/unsigned/*",
+        "${module.artifact_bucket[each.key].bucket_arn}/signed/*"
+      ]
+    }
+  }
+}
+
+resource "aws_iam_policy" "lambda_artifacts" {
+  for_each = var.environments
+
+  name        = "${module.deployment_labels[each.key].id}-artifacts-policy"
+  description = "Permissions for Lambda artifact storage and code signing"
+  policy      = data.aws_iam_policy_document.lambda_artifacts[each.key].json
+
+  tags = merge(module.deployment_labels[each.key].tags, {
+    Purpose = "lambda-artifact-management"
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "lambda_artifacts" {
+  for_each = var.environments
+
+  role       = aws_iam_role.github_deploy[each.key].name
+  policy_arn = aws_iam_policy.lambda_artifacts[each.key].arn
+}
