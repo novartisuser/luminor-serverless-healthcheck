@@ -20,3 +20,27 @@ output "tfstate_kms_key_arn" {
   description = "KMS key ARN for Terraform state encryption"
   value       = module.kms.key_arn
 }
+
+output "signing_profile_names" {
+  description = "Lambda signing profile names by environment"
+  value = {
+    for env, signer in module.signer :
+    env => signer.profile_name
+  }
+}
+
+output "signing_profile_arns" {
+  description = "Lambda signing profile ARNs by environment"
+  value = {
+    for env, signer in module.signer :
+    env => signer.profile_arn
+  }
+}
+
+output "signing_profile_version_arns" {
+  description = "Lambda signing profile version ARNs by environment"
+  value = {
+    for env, signer in module.signer :
+    env => signer.profile_version_arn
+  }
+}
