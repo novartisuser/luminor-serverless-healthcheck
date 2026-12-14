@@ -31,7 +31,10 @@ data "aws_iam_policy_document" "tfstate_kms" {
       "kms:ListResourceTags",
       "kms:Encrypt",
       "kms:Decrypt",
-      "kms:GenerateDataKey"
+      "kms:GenerateDataKey",
+      "kms:CreateAlias",
+      "kms:UpdateAlias",
+      "kms:DeleteAlias"
     ]
 
     resources = ["*"]
