@@ -3,8 +3,9 @@ data "aws_caller_identity" "current" {}
 ########### Access logging bucket ###########
 
 module "access_logs_bucket" {
+  #checkov:skip=CKV_AWS_145: SSE-S3 is used for S3 server access log delivery.
   source = "../modules/s3"
-
+  
   bucket_name = "${module.labels.id}-access-logs-${data.aws_caller_identity.current.account_id}"
 
   sse_algorithm           = "AES256"
