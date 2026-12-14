@@ -1,0 +1,58 @@
+variable "resource_vars" {
+  description = "Common resource naming configuration"
+
+  type = object({
+    appname     = string
+    region      = string
+    environment = string
+    attributes  = list(string)
+    label_order = list(string)
+  })
+}
+
+variable "vpc_cidr" {
+  description = "CIDR block for the VPC"
+  type        = string
+}
+
+variable "private_subnets" {
+  description = "Private subnet CIDRs by availability zone"
+  type        = map(string)
+}
+
+variable "log_retention_days" {
+  description = "CloudWatch log retention period"
+  type        = number
+  default     = 365
+}
+
+variable "deletion_protection_enabled" {
+  description = "Enable DynamoDB deletion protection"
+  type        = bool
+  default     = true
+}
+
+variable "lambda_memory_size" {
+  description = "Lambda memory allocation in MB"
+  type        = number
+}
+
+variable "lambda_timeout" {
+  description = "Lambda execution timeout in seconds"
+  type        = number
+}
+
+variable "lambda_reserved_concurrency" {
+  description = "Maximum concurrent Lambda executions"
+  type        = number
+}
+
+variable "lambda_package_path" {
+  description = "Path to the Lambda deployment ZIP package"
+  type        = string
+}
+
+variable "lambda_package_hash" {
+  description = "Base64-encoded SHA256 hash of the Lambda package"
+  type        = string
+}
