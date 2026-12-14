@@ -22,86 +22,26 @@ resource "aws_iam_role" "api_gateway_cloudwatch" {
 
 data "aws_iam_policy_document" "api_gateway_cloudwatch" {
   statement {
-    sid    = "DescribeLogGroups"
+    sid    = "APIGatewayCloudWatchLogging"
     effect = "Allow"
 
     actions = [
-      "logs:DescribeLogGroups"
-    ]
-
-    resources = ["*"]
-  }
-
-  statement {
-    sid    = "ManageExecutionLogGroups"
-    effect = "Allow"
-
-    actions = [
-      "logs:CreateLogGroup"
-    ]
-
-    resources = [
-      "arn:aws:logs:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:log-group:API-Gateway-Execution-Logs_*"
-    ]
-  }
-
-  statement {
-    sid    = "DescribeLogStreams"
-    effect = "Allow"
-
-    actions = [
-      "logs:DescribeLogStreams"
-    ]
-
-    resources = concat(
-      [
-        for env in var.environments :
-        "arn:aws:logs:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:log-group:${module.deployment_labels[env].id}-api-gateway-logs:*"
-      ],
-      [
-        "arn:aws:logs:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:log-group:API-Gateway-Execution-Logs_*:*"
-      ]
-    )
-  }
-
-  statement {
-    sid    = "ManageLogStreams"
-    effect = "Allow"
-
-    actions = [
+      "logs:CreateLogGroup",
       "logs:CreateLogStream",
+      "logs:DescribeLogGroups",
+      "logs:DescribeLogStreams",
       "logs:PutLogEvents",
-      "logs:GetLogEvents"
-    ]
-
-    resources = concat(
-      [
-        for env in var.environments :
-        "arn:aws:logs:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:log-group:${module.deployment_labels[env].id}-api-gateway-logs:log-stream:*"
-      ],
-      [
-        "arn:aws:logs:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:log-group:API-Gateway-Execution-Logs_*:log-stream:*"
-      ]
-    )
-  }
-
-  statement {
-    sid    = "FilterLogEvents"
-    effect = "Allow"
-
-    actions = [
+      "logs:GetLogEvents",
       "logs:FilterLogEvents"
     ]
 
-    resources = concat(
-      [
-        for env in var.environments :
-        "arn:aws:logs:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:log-group:${module.deployment_labels[env].id}-api-gateway-logs:*"
-      ],
-      [
-        "arn:aws:logs:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:log-group:API-Gateway-Execution-Logs_*:*"
-      ]
-    )
+    resources = ["*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestedRegion"
+      values   = [var.resource_vars.region]
+    }
   }
 }
 
