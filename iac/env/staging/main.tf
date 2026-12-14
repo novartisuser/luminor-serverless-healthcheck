@@ -183,5 +183,5 @@ module "lambda" {
   log_group_name                 = module.cloudwatch.lambda_log_group_name
   resource_tags                  = module.labels.tags
 
-  depends_on = [module.vpc]
+  #   depends_on = [module.vpc]
 }
