@@ -6,7 +6,12 @@ variable "resource_name" {
 variable "retention_in_days" {
   description = "CloudWatch log retention period in days"
   type        = number
-  default     = 30
+  default     = 365
+
+  validation {
+    condition     = var.retention_in_days >= 365
+    error_message = "CloudWatch log retention must be at least 365 days."
+  }
 }
 
 variable "kms_key_arn" {
