@@ -1,4 +1,8 @@
-######### Lambda execution role #########
+data "aws_caller_identity" "current" {}
+
+data "aws_region" "current" {}
+
+# Lambda execution role
 
 data "aws_iam_policy_document" "lambda_assume_role" {
   statement {
@@ -51,19 +55,45 @@ data "aws_iam_policy_document" "lambda" {
   }
 
   statement {
+    sid    = "DescribeLambdaNetworkResources"
+    effect = "Allow"
+
+    actions = [
+      "ec2:DescribeNetworkInterfaces",
+      "ec2:DescribeSubnets"
+    ]
+
+    resources = ["*"]
+  }
+
+  statement {
+    sid    = "CreateLambdaNetworkInterfaces"
+    effect = "Allow"
+
+    actions = [
+      "ec2:CreateNetworkInterface"
+    ]
+
+    resources = [
+      "arn:aws:ec2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:network-interface/*",
+      "arn:aws:ec2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:subnet/*",
+      "arn:aws:ec2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:security-group/*"
+    ]
+  }
+
+  statement {
     sid    = "ManageLambdaNetworkInterfaces"
     effect = "Allow"
 
     actions = [
-      "ec2:CreateNetworkInterface",
-      "ec2:DescribeNetworkInterfaces",
-      "ec2:DescribeSubnets",
       "ec2:DeleteNetworkInterface",
       "ec2:AssignPrivateIpAddresses",
       "ec2:UnassignPrivateIpAddresses"
     ]
 
-    resources = ["*"]
+    resources = [
+      "arn:aws:ec2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:network-interface/*"
+    ]
   }
 
   statement {
@@ -132,10 +162,6 @@ data "aws_iam_policy_document" "flow_logs_assume_role" {
     }
   }
 }
-
-data "aws_caller_identity" "current" {}
-
-data "aws_region" "current" {}
 
 resource "aws_iam_role" "flow_logs" {
   name               = "${var.resource_name}-flow-log-role"
