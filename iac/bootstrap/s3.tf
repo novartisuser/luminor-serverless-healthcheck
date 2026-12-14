@@ -57,7 +57,8 @@ module "artifact_bucket" {
 
   bucket_name = "${module.deployment_labels[each.key].id}-artifacts-${data.aws_caller_identity.current.account_id}"
 
-  sse_algorithm           = "AES256"
+  sse_algorithm           = "aws:kms"
+  kms_key_arn             = module.artifact_kms[each.key].key_arn
   enable_access_logging   = true
   logging_bucket_name     = module.access_logs_bucket.bucket_name
   logging_target_prefix   = "lambda-artifacts/${each.key}/"

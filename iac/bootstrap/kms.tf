@@ -53,3 +53,17 @@ module "kms" {
     DataClassification = "confidential"
   }
 }
+
+module "artifact_kms" {
+  source   = "../modules/kms"
+  for_each = var.environments
+
+  key_name    = "${module.deployment_labels[each.key].id}-artifacts"
+  description = "KMS key for ${each.key} Lambda artifact encryption"
+  key_policy  = data.aws_iam_policy_document.tfstate_kms.json
+
+  resource_tags = merge(module.deployment_labels[each.key].tags, {
+    Purpose            = "lambda-artifact-encryption"
+    DataClassification = "confidential"
+  })
+}

@@ -60,3 +60,11 @@ output "artifact_bucket_arns" {
     env => bucket.bucket_arn
   }
 }
+
+output "artifact_kms_key_arns" {
+  description = "Lambda artifact encryption KMS key ARNs by environment"
+  value = {
+    for env, kms in module.artifact_kms :
+    env => kms.key_arn
+  }
+}
