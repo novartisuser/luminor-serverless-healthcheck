@@ -76,6 +76,36 @@ jobs:
       - name: Verify AWS Identity
         run: aws sts get-caller-identity
 
+      - name: Verify Staging State Access
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: |
+          aws s3api list-objects-v2 \
+            --bucket "$TF_STATE_BUCKET" \
+            --prefix "staging/" \
+            --max-keys 1
+
+      - name: Verify Staging State Isolation
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        shell: bash
+        run: |
+          for prefix in prod/ bootstrap/; do
+            if output=$(aws s3api list-objects-v2 \
+              --bucket "$TF_STATE_BUCKET" \
+              --prefix "$prefix" \
+              --max-keys 1 2>&1); then
+              echo "ERROR: Unexpected access to $prefix"
+              exit 1
+            elif [[ "$output" == *"AccessDenied"* ]]; then
+              echo "PASS: Access denied to $prefix"
+            else
+              echo "ERROR: Unexpected AWS error"
+              echo "$output"
+              exit 1
+            fi
+          done
+
   oidc-prod:
     name: Verify Production AWS Authentication
     needs: oidc-staging
@@ -97,3 +127,33 @@ jobs:
 
       - name: Verify AWS Identity
         run: aws sts get-caller-identity
+
+      - name: Verify Production State Access
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: |
+          aws s3api list-objects-v2 \
+            --bucket "$TF_STATE_BUCKET" \
+            --prefix "prod/" \
+            --max-keys 1
+
+      - name: Verify Production State Isolation
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        shell: bash
+        run: |
+          for prefix in staging/ bootstrap/; do
+            if output=$(aws s3api list-objects-v2 \
+              --bucket "$TF_STATE_BUCKET" \
+              --prefix "$prefix" \
+              --max-keys 1 2>&1); then
+              echo "ERROR: Unexpected access to $prefix"
+              exit 1
+            elif [[ "$output" == *"AccessDenied"* ]]; then
+              echo "PASS: Access denied to $prefix"
+            else
+              echo "ERROR: Unexpected AWS error"
+              echo "$output"
+              exit 1
+            fi
+          done
