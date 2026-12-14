@@ -155,11 +155,13 @@ data "aws_iam_policy_document" "lambda_artifacts" {
   for_each = var.environments
 
   statement {
-    sid    = "GetArtifactBucketLocation"
+    sid    = "InspectArtifactBucket"
     effect = "Allow"
 
     actions = [
-      "s3:GetBucketLocation"
+      "s3:GetBucketLocation",
+      "s3:GetBucketVersioning",
+      "s3:ListBucket"
     ]
 
     resources = [
@@ -240,7 +242,10 @@ data "aws_iam_policy_document" "lambda_artifacts" {
     condition {
       test     = "StringEquals"
       variable = "kms:ViaService"
-      values   = ["s3.${var.resource_vars.region}.amazonaws.com"]
+
+      values = [
+        "s3.${var.resource_vars.region}.amazonaws.com"
+      ]
     }
 
     condition {
