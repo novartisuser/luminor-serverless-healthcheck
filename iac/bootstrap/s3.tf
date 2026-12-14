@@ -1,15 +1,46 @@
 data "aws_caller_identity" "current" {}
 
+########### Access logging bucket ###########
+
+module "access_logs_bucket" {
+  source = "../modules/s3"
+
+  bucket_name = "${module.labels.id}-access-logs-${data.aws_caller_identity.current.account_id}"
+
+  sse_algorithm           = "AES256"
+  enable_access_logging   = false
+  enable_eventbridge      = false
+  expiration_days         = 90
+  noncurrent_version_days = 30
+
+  log_source_bucket_arn = "arn:aws:s3:::${module.labels.id}-tfstate-${data.aws_caller_identity.current.account_id}"
+
+  resource_tags = {
+    Purpose            = "s3-access-logging"
+    DataClassification = "confidential"
+  }
+}
+
+########### Terraform state bucket ###########
+
 module "tfstate_bucket" {
   source = "../modules/s3"
 
-  bucket_name         = "${module.labels.id}-tfstate-${data.aws_caller_identity.current.account_id}"
-  kms_key_arn         = module.kms.key_arn
-  logging_bucket_name = aws_s3_bucket.access_logs.id
+  bucket_name = "${module.labels.id}-tfstate-${data.aws_caller_identity.current.account_id}"
+
+  sse_algorithm           = "aws:kms"
+  kms_key_arn             = module.kms.key_arn
+  enable_access_logging   = true
+  logging_bucket_name     = module.access_logs_bucket.bucket_name
+  enable_eventbridge      = true
+  noncurrent_version_days = 365
 
   resource_tags = {
     Purpose            = "terraform-state"
     DataClassification = "confidential"
   }
 
+  depends_on = [
+    module.access_logs_bucket
+  ]
 }
