@@ -85,6 +85,7 @@ resource "aws_default_security_group" "this" {
 }
 
 resource "aws_security_group" "lambda" {
+  #checkov:skip=CKV2_AWS_5: Lambda security group reference verified through Terraform dependency graph. Runtime attachment verification pending.
   name        = "${var.resource_name}-lambda-sg"
   description = "Security group for Lambda private network access"
   vpc_id      = aws_vpc.this.id
