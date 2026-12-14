@@ -1,11 +1,11 @@
 # Labels - consistent naming/tagging
 
 resource_vars = {
-  appname     = "luminor-healthcheck"
+  appname     = "health-check"
   region      = "eu-north-1"
   attributes  = []
   environment = "shared"
-  label_order = ["appname", "environment"]
+  label_order = ["environment", "appname"]
 }
 
 # GitHub configuration

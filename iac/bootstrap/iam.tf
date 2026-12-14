@@ -20,7 +20,6 @@ module "deployment_labels" {
   label_order = var.resource_vars.label_order
 }
 
-
 data "aws_iam_policy_document" "github_assume_role" {
   for_each = var.environments
 
@@ -67,9 +66,7 @@ data "aws_iam_policy_document" "terraform_state" {
     effect  = "Allow"
     actions = ["s3:ListBucket"]
 
-    resources = [
-      module.tfstate_bucket.bucket_arn
-    ]
+    resources = [module.tfstate_bucket.bucket_arn]
 
     condition {
       test     = "StringLike"
@@ -116,9 +113,7 @@ data "aws_iam_policy_document" "terraform_state" {
       "kms:GenerateDataKey"
     ]
 
-    resources = [
-      module.kms.key_arn
-    ]
+    resources = [module.kms.key_arn]
 
     condition {
       test     = "StringEquals"

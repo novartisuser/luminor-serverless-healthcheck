@@ -1,7 +1,5 @@
 data "aws_caller_identity" "current" {}
 
-########### Access logging bucket ###########
-
 module "access_logs_bucket" {
   #checkov:skip=CKV_AWS_145: SSE-S3 is used for S3 server access log delivery.
   source = "../modules/s3"
@@ -22,8 +20,6 @@ module "access_logs_bucket" {
   }
 }
 
-########### Terraform state bucket ###########
-
 module "tfstate_bucket" {
   source = "../modules/s3"
 
@@ -41,7 +37,5 @@ module "tfstate_bucket" {
     DataClassification = "confidential"
   }
 
-  depends_on = [
-    module.access_logs_bucket
-  ]
+  depends_on = [module.access_logs_bucket]
 }
