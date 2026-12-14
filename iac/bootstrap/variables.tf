@@ -15,6 +15,16 @@ variable "github_repository" {
   type        = string
 }
 
+variable "github_owner_id" {
+  description = "Immutable GitHub repository owner ID"
+  type        = string
+}
+
+variable "github_repository_id" {
+  description = "Immutable GitHub repository ID"
+  type        = string
+}
+
 variable "environments" {
   description = "Deployment environments"
   type        = set(string)
