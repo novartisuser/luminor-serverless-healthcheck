@@ -16,3 +16,6 @@ __pycache__/
 # Local configuration
 .env
 .vscode/
+
+# Terraform reusable module lock files
+iac/modules/**/.terraform.lock.hcl
