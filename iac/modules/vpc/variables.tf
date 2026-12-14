@@ -33,3 +33,8 @@ variable "flow_log_role_arn" {
   description = "ARN of the IAM role used by VPC Flow Logs"
   type        = string
 }
+
+variable "lambda_execution_role_arn" {
+  description = "ARN of the Lambda execution role allowed to access DynamoDB"
+  type        = string
+}

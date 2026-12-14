@@ -51,6 +51,12 @@ data "aws_iam_policy_document" "dynamodb_endpoint" {
 
     actions   = ["dynamodb:PutItem"]
     resources = [var.dynamodb_table_arn]
+
+    condition {
+      test     = "ArnEquals"
+      variable = "aws:PrincipalArn"
+      values   = [var.lambda_execution_role_arn]
+    }
   }
 }
 
