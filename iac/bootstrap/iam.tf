@@ -3,7 +3,7 @@ resource "aws_iam_openid_connect_provider" "github" {
   client_id_list = ["sts.amazonaws.com"]
 
   tags = {
-    Name    = "shared-health-check-github-oidc"
+    Name    = "${module.labels.id}-github-oidc"
     Purpose = "github-actions-authentication"
   }
 }
@@ -13,11 +13,11 @@ module "deployment_labels" {
   for_each = var.environments
 
   enabled     = true
-  appname     = "health-check"
+  appname     = var.resource_vars.appname
   region      = var.resource_vars.region
   attributes  = var.resource_vars.attributes
   environment = each.key
-  label_order = ["environment", "appname"]
+  label_order = var.resource_vars.label_order
 }
 
 data "aws_iam_policy_document" "github_assume_role" {

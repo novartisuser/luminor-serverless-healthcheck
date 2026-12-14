@@ -4,7 +4,7 @@ module "access_logs_bucket" {
   #checkov:skip=CKV_AWS_145: SSE-S3 is used for S3 server access log delivery.
   source = "../modules/s3"
 
-  bucket_name = "shared-health-check-access-logs-${data.aws_caller_identity.current.account_id}"
+  bucket_name = "${module.labels.id}-access-logs-${data.aws_caller_identity.current.account_id}"
 
   sse_algorithm           = "AES256"
   enable_access_logging   = false
@@ -12,7 +12,7 @@ module "access_logs_bucket" {
   expiration_days         = 90
   noncurrent_version_days = 30
 
-  log_source_bucket_arn = "arn:aws:s3:::shared-health-check-tfstate-${data.aws_caller_identity.current.account_id}"
+  log_source_bucket_arn = "arn:aws:s3:::${module.labels.id}-tfstate-${data.aws_caller_identity.current.account_id}"
 
   resource_tags = {
     Purpose            = "s3-access-logging"
@@ -23,7 +23,7 @@ module "access_logs_bucket" {
 module "tfstate_bucket" {
   source = "../modules/s3"
 
-  bucket_name = "shared-health-check-tfstate-${data.aws_caller_identity.current.account_id}"
+  bucket_name = "${module.labels.id}-tfstate-${data.aws_caller_identity.current.account_id}"
 
   sse_algorithm           = "aws:kms"
   kms_key_arn             = module.kms.key_arn
