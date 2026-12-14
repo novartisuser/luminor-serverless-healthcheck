@@ -44,7 +44,7 @@ data "aws_iam_policy_document" "tfstate_kms" {
 module "kms" {
   source = "../modules/kms"
 
-  key_name    = "${module.labels.id}-tfstate"
+  key_name    = "shared-health-check-tfstate"
   description = "KMS key for Terraform state encryption"
   key_policy  = data.aws_iam_policy_document.tfstate_kms.json
 

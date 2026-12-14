@@ -3,7 +3,7 @@ resource "aws_iam_openid_connect_provider" "github" {
   client_id_list = ["sts.amazonaws.com"]
 
   tags = {
-    Name    = "${module.labels.id}-github-oidc"
+    Name    = "shared-health-check-github-oidc"
     Purpose = "github-actions-authentication"
   }
 }
