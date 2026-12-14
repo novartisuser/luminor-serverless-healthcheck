@@ -122,10 +122,9 @@ data "aws_iam_policy_document" "this" {
   }
 
   dynamic "statement" {
-    for_each = length(var.log_source_bucket_arns) > 0 ? [1] : []
+    for_each = var.log_source_bucket_prefixes
 
     content {
-      sid    = "AllowS3LogDelivery"
       effect = "Allow"
 
       principals {
@@ -136,8 +135,7 @@ data "aws_iam_policy_document" "this" {
       actions = ["s3:PutObject"]
 
       resources = [
-        "${aws_s3_bucket.this.arn}/terraform-state/*",
-        "${aws_s3_bucket.this.arn}/lambda-artifacts/*"
+        "${aws_s3_bucket.this.arn}/${statement.value}*"
       ]
 
       condition {
@@ -147,9 +145,9 @@ data "aws_iam_policy_document" "this" {
       }
 
       condition {
-        test     = "ArnLike"
+        test     = "ArnEquals"
         variable = "aws:SourceArn"
-        values   = var.log_source_bucket_arns
+        values   = [statement.key]
       }
     }
   }

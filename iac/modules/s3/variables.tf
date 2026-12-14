@@ -56,10 +56,16 @@ variable "expiration_days" {
   default     = null
 }
 
-variable "log_source_bucket_arns" {
-  description = "ARNs of buckets permitted to deliver access logs"
-  type        = list(string)
-  default     = []
+# variable "log_source_bucket_arns" {
+#   description = "ARNs of buckets permitted to deliver access logs"
+#   type        = list(string)
+#   default     = []
+# }
+
+variable "log_source_bucket_prefixes" {
+  description = "Mapping of source bucket ARNs to permitted logging destination prefixes"
+  type        = map(string)
+  default     = {}
 }
 
 variable "logging_target_prefix" {

@@ -13,14 +13,14 @@ module "access_logs_bucket" {
   expiration_days         = 90
   noncurrent_version_days = 30
 
-  log_source_bucket_arns = concat(
-    [
-      "arn:aws:s3:::${module.labels.id}-tfstate-${data.aws_caller_identity.current.account_id}"
-    ],
-    [
+  log_source_bucket_prefixes = merge(
+    {
+      "arn:aws:s3:::${module.labels.id}-tfstate-${data.aws_caller_identity.current.account_id}" = "terraform-state/"
+    },
+    {
       for env in var.environments :
-      "arn:aws:s3:::${module.deployment_labels[env].id}-artifacts-${data.aws_caller_identity.current.account_id}"
-    ]
+      "arn:aws:s3:::${module.deployment_labels[env].id}-artifacts-${data.aws_caller_identity.current.account_id}" => "lambda-artifacts/${env}/"
+    }
   )
 
   resource_tags = merge(module.labels.tags, {
