@@ -1,7 +1,8 @@
-############## S3 bucket configuration ##############
+data "aws_caller_identity" "current" {}
 
 resource "aws_s3_bucket" "this" {
-  #checkov:skip=CKV_AWS_144: Single-region deployment by design. State versioning provides recovery from accidental changes.  
+  #checkov:skip=CKV_AWS_144: Single-region deployment is sufficient for the current project requirements.
+
   bucket        = var.bucket_name
   force_destroy = false
 
@@ -55,18 +56,14 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
 resource "aws_s3_bucket_lifecycle_configuration" "this" {
   bucket = aws_s3_bucket.this.id
 
-  depends_on = [
-    aws_s3_bucket_versioning.this
-  ]
-
   rule {
-    id     = "terraform-state-retention"
+    id     = var.lifecycle_rule_id
     status = "Enabled"
 
     filter {}
 
     dynamic "expiration" {
-      for_each = var.expiration_days == null ? [] : [var.expiration_days]
+      for_each = var.expiration_days != null ? [var.expiration_days] : []
 
       content {
         days = expiration.value
@@ -81,27 +78,24 @@ resource "aws_s3_bucket_lifecycle_configuration" "this" {
       days_after_initiation = 7
     }
   }
+
+  depends_on = [aws_s3_bucket_versioning.this]
 }
 
-
-########### State bucket configuration ###########
 resource "aws_s3_bucket_logging" "this" {
-  count  = var.enable_access_logging ? 1 : 0
-  bucket = aws_s3_bucket.this.id
+  count = var.enable_access_logging ? 1 : 0
 
+  bucket        = aws_s3_bucket.this.id
   target_bucket = var.logging_bucket_name
-  target_prefix = "terraform-state/"
+  target_prefix = var.logging_target_prefix
 }
 
 resource "aws_s3_bucket_notification" "this" {
-  count       = var.enable_eventbridge ? 1 : 0
+  count = var.enable_eventbridge ? 1 : 0
+
   bucket      = aws_s3_bucket.this.id
   eventbridge = true
 }
-
-################### Bucket security/access log permissions ###################
-
-data "aws_caller_identity" "current" {}
 
 data "aws_iam_policy_document" "this" {
   statement {
@@ -128,7 +122,7 @@ data "aws_iam_policy_document" "this" {
   }
 
   dynamic "statement" {
-    for_each = var.log_source_bucket_arn == null ? [] : [var.log_source_bucket_arn]
+    for_each = length(var.log_source_bucket_arns) > 0 ? [1] : []
 
     content {
       sid    = "AllowS3LogDelivery"
@@ -142,7 +136,8 @@ data "aws_iam_policy_document" "this" {
       actions = ["s3:PutObject"]
 
       resources = [
-        "${aws_s3_bucket.this.arn}/terraform-state/*"
+        "${aws_s3_bucket.this.arn}/terraform-state/*",
+        "${aws_s3_bucket.this.arn}/lambda-artifacts/*"
       ]
 
       condition {
@@ -152,9 +147,9 @@ data "aws_iam_policy_document" "this" {
       }
 
       condition {
-        test     = "ArnEquals"
+        test     = "ArnLike"
         variable = "aws:SourceArn"
-        values   = [statement.value]
+        values   = var.log_source_bucket_arns
       }
     }
   }
@@ -163,4 +158,6 @@ data "aws_iam_policy_document" "this" {
 resource "aws_s3_bucket_policy" "this" {
   bucket = aws_s3_bucket.this.id
   policy = data.aws_iam_policy_document.this.json
+
+  depends_on = [aws_s3_bucket_public_access_block.this]
 }

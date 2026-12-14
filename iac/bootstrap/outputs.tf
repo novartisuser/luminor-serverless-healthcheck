@@ -44,3 +44,19 @@ output "signing_profile_version_arns" {
     env => signer.profile_version_arn
   }
 }
+
+output "artifact_bucket_names" {
+  description = "Lambda artifact bucket names by environment"
+  value = {
+    for env, bucket in module.artifact_bucket :
+    env => bucket.bucket_name
+  }
+}
+
+output "artifact_bucket_arns" {
+  description = "Lambda artifact bucket ARNs by environment"
+  value = {
+    for env, bucket in module.artifact_bucket :
+    env => bucket.bucket_arn
+  }
+}

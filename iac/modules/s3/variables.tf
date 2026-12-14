@@ -56,9 +56,21 @@ variable "expiration_days" {
   default     = null
 }
 
-variable "log_source_bucket_arn" {
-  description = "ARN of the bucket delivering access logs"
+variable "log_source_bucket_arns" {
+  description = "ARNs of buckets permitted to deliver access logs"
+  type        = list(string)
+  default     = []
+}
+
+variable "logging_target_prefix" {
+  description = "Prefix for S3 access logs"
   type        = string
-  default     = null
+  default     = "terraform-state/"
+}
+
+variable "lifecycle_rule_id" {
+  description = "Identifier for the S3 lifecycle rule"
+  type        = string
+  default     = "terraform-state-retention"
 }
 
