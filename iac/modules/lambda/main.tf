@@ -1,4 +1,6 @@
 resource "aws_lambda_function" "this" {
+  #checkov:skip=CKV_AWS_116: Lambda is invoked synchronously by API Gateway. DLQs apply to asynchronous invocations.
+
   function_name = "${var.resource_name}-lambda"
   description   = "Processes health check requests and stores them in DynamoDB"
 
