@@ -91,6 +91,34 @@ data "aws_iam_policy_document" "application_kms" {
       values   = local.log_group_arns
     }
   }
+
+  statement {
+    sid    = "AllowAPIGatewayExecutionLogsEncryption"
+    effect = "Allow"
+
+    principals {
+      type        = "Service"
+      identifiers = ["logs.${var.resource_vars.region}.amazonaws.com"]
+    }
+
+    actions = [
+      "kms:Encrypt",
+      "kms:Decrypt",
+      "kms:ReEncrypt*",
+      "kms:GenerateDataKey*",
+      "kms:DescribeKey"
+    ]
+
+    resources = ["*"]
+
+    condition {
+      test     = "ArnLike"
+      variable = "kms:EncryptionContext:aws:logs:arn"
+      values = [
+        "arn:aws:logs:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:log-group:API-Gateway-Execution-Logs_*/${var.resource_vars.environment}"
+      ]
+    }
+  }
 }
 
 module "kms" {
@@ -182,6 +210,8 @@ module "api_gateway" {
   access_log_group_arn   = module.cloudwatch.api_gateway_log_group_arn
   throttling_rate_limit  = var.api_throttling_rate_limit
   throttling_burst_limit = var.api_throttling_burst_limit
+  kms_key_arn            = module.kms.key_arn
+  log_retention_days     = var.log_retention_days
   resource_tags          = module.labels.tags
 }
 

@@ -45,3 +45,19 @@ variable "resource_tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "kms_key_arn" {
+  description = "KMS key ARN for API Gateway execution log encryption"
+  type        = string
+}
+
+variable "log_retention_days" {
+  description = "Retention period for API Gateway execution logs in days"
+  type        = number
+  default     = 365
+
+  validation {
+    condition     = var.log_retention_days >= 365
+    error_message = "Log retention must be at least 365 days."
+  }
+}

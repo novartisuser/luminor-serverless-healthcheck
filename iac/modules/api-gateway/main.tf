@@ -100,6 +100,17 @@ resource "aws_api_gateway_deployment" "this" {
   ]
 }
 
+resource "aws_cloudwatch_log_group" "execution" {
+  name              = "API-Gateway-Execution-Logs_${aws_api_gateway_rest_api.this.id}/${var.environment}"
+  retention_in_days = var.log_retention_days
+  kms_key_id        = var.kms_key_arn
+
+  tags = merge(var.resource_tags, {
+    Name    = "${var.resource_name}-api-execution-logs"
+    Purpose = "api-gateway-execution-logging"
+  })
+}
+
 resource "aws_api_gateway_stage" "this" {
   #checkov:skip=CKV_AWS_120: Caching is disabled because every POST request must be processed and persisted in DynamoDB.
   #checkov:skip=CKV2_AWS_51: Backend client certificates are not applicable to native Lambda proxy integration.
@@ -130,6 +141,8 @@ resource "aws_api_gateway_stage" "this" {
     Name    = "${var.resource_name}-api-stage"
     Purpose = "api-deployment-stage"
   })
+
+  depends_on = [aws_cloudwatch_log_group.execution]
 }
 
 resource "aws_api_gateway_method_settings" "this" {
