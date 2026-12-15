@@ -76,7 +76,7 @@ jobs:
 
       - name: Initialize bootstrap Terraform
         working-directory: iac/bootstrap
-        run: terraform init -backend=false -input=false
+        run: terraform init -backend=false -input=false -lockfile=readonly
 
       - name: Validate bootstrap Terraform
         working-directory: iac/bootstrap
@@ -84,7 +84,7 @@ jobs:
 
       - name: Initialize staging Terraform
         working-directory: iac/env/staging
-        run: terraform init -backend=false -input=false
+        run: terraform init -backend=false -input=false -lockfile=readonly
 
       - name: Validate staging Terraform
         working-directory: iac/env/staging
@@ -92,7 +92,7 @@ jobs:
 
       - name: Initialize production Terraform
         working-directory: iac/env/prod
-        run: terraform init -backend=false -input=false
+        run: terraform init -backend=false -input=false -lockfile=readonly
 
       - name: Validate production Terraform
         working-directory: iac/env/prod
