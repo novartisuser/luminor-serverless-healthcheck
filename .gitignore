@@ -24,3 +24,6 @@ coverage.xml
 
 # Terraform reusable module lock files
 iac/modules/**/.terraform.lock.hcl
+
+# Lambda build artifacts
+dist/
