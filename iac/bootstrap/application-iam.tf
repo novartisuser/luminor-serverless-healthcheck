@@ -183,9 +183,7 @@ data "aws_iam_policy_document" "kms_deployment" {
       "kms:TagResource"
     ]
 
-    resources = [
-      "arn:aws:kms:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:key/*"
-    ]
+    resources = ["*"]
 
     condition {
       test     = "StringEquals"
@@ -203,6 +201,12 @@ data "aws_iam_policy_document" "kms_deployment" {
       test     = "StringEquals"
       variable = "aws:RequestTag/Purpose"
       values   = ["application-encryption"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestedRegion"
+      values   = [var.resource_vars.region]
     }
 
     condition {
@@ -256,7 +260,7 @@ data "aws_iam_policy_document" "kms_deployment" {
     }
 
     condition {
-      test     = "ForAllValues:StringNotEquals"
+      test     = "ForAllValues:StringNotEqualsIgnoreCase"
       variable = "aws:TagKeys"
       values   = ["Environment", "Application", "Purpose"]
     }
@@ -758,7 +762,7 @@ data "aws_iam_policy_document" "vpc_deployment" {
     }
 
     condition {
-      test     = "ForAllValues:StringNotEquals"
+      test     = "ForAllValues:StringNotEqualsIgnoreCase"
       variable = "aws:TagKeys"
       values   = ["Environment", "Application"]
     }
@@ -1223,7 +1227,7 @@ data "aws_iam_policy_document" "lambda_deployment" {
     }
 
     condition {
-      test     = "ForAllValues:StringNotEquals"
+      test     = "ForAllValues:StringNotEqualsIgnoreCase"
       variable = "aws:TagKeys"
 
       values = [
@@ -1343,6 +1347,45 @@ data "aws_iam_policy_document" "api_gateway_deployment" {
   }
 
   statement {
+    sid    = "TagAPIGatewayResourcesOnCreation"
+    effect = "Allow"
+
+    actions = [
+      "apigateway:PUT"
+    ]
+
+    resources = [
+      "arn:aws:apigateway:${var.resource_vars.region}::/tags/arn%3Aaws%3Aapigateway%3A${var.resource_vars.region}%3A%3A%2Frestapis%2F*",
+      "arn:aws:apigateway:${var.resource_vars.region}::/tags/arn%3Aaws%3Aapigateway%3A${var.resource_vars.region}%3A%3A%2Fapikeys%2F*",
+      "arn:aws:apigateway:${var.resource_vars.region}::/tags/arn%3Aaws%3Aapigateway%3A${var.resource_vars.region}%3A%3A%2Fusageplans%2F*"
+    ]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/Environment"
+      values   = [each.key]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/Application"
+      values   = [var.resource_vars.appname]
+    }
+
+    condition {
+      test     = "Null"
+      variable = "aws:ResourceTag/Environment"
+      values   = ["true"]
+    }
+
+    condition {
+      test     = "Null"
+      variable = "aws:ResourceTag/Application"
+      values   = ["true"]
+    }
+  }
+
+  statement {
     sid    = "ManageEnvironmentAPIGatewayResources"
     effect = "Allow"
 
@@ -1410,14 +1453,44 @@ data "aws_iam_policy_document" "api_gateway_deployment" {
       variable = "aws:ResourceTag/Application"
       values   = [var.resource_vars.appname]
     }
+
+    condition {
+      test     = "ForAllValues:StringNotEqualsIgnoreCase"
+      variable = "aws:TagKeys"
+      values   = ["Environment", "Application"]
+    }
   }
 
   statement {
-    sid    = "DenyEnvironmentTagModification"
+    sid    = "DenyExistingEnvironmentTagModification"
     effect = "Deny"
 
     actions = [
-      "apigateway:PUT",
+      "apigateway:PUT"
+    ]
+
+    resources = [
+      "arn:aws:apigateway:${var.resource_vars.region}::/tags/*"
+    ]
+
+    condition {
+      test     = "ForAnyValue:StringEqualsIgnoreCase"
+      variable = "aws:TagKeys"
+      values   = ["Environment", "Application"]
+    }
+
+    condition {
+      test     = "Null"
+      variable = "aws:ResourceTag/Environment"
+      values   = ["false"]
+    }
+  }
+
+  statement {
+    sid    = "DenyEnvironmentTagDeletion"
+    effect = "Deny"
+
+    actions = [
       "apigateway:DELETE"
     ]
 
@@ -1517,6 +1590,20 @@ data "aws_iam_policy_document" "waf_deployment" {
   }
 
   statement {
+    sid    = "UseManagedRuleSetsInWebACL"
+    effect = "Allow"
+
+    actions = [
+      "wafv2:CreateWebACL",
+      "wafv2:UpdateWebACL"
+    ]
+
+    resources = [
+      "arn:aws:wafv2:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:regional/managedruleset/*/*"
+    ]
+  }
+
+  statement {
     sid    = "ManageEnvironmentWebACL"
     effect = "Allow"
 
@@ -1552,7 +1639,7 @@ data "aws_iam_policy_document" "waf_deployment" {
     ]
 
     condition {
-      test     = "ForAllValues:StringNotEquals"
+      test     = "ForAllValues:StringNotEqualsIgnoreCase"
       variable = "aws:TagKeys"
       values   = ["Environment", "Application"]
     }
