@@ -3,6 +3,7 @@
 set -euo pipefail
 
 : "${ARTIFACT_BUCKET_NAME:?ARTIFACT_BUCKET_NAME is required}"
+: "${ARTIFACT_KMS_KEY_ARN:?ARTIFACT_KMS_KEY_ARN is required}"
 : "${SIGNING_PROFILE_NAME:?SIGNING_PROFILE_NAME is required}"
 : "${SIGNING_PROFILE_VERSION_ARN:?SIGNING_PROFILE_VERSION_ARN is required}"
 : "${AWS_DEFAULT_REGION:?AWS_DEFAULT_REGION is required}"
@@ -53,6 +54,7 @@ UNSIGNED_VERSION=$(aws s3api put-object \
   --key "$UNSIGNED_KEY" \
   --body "$PACKAGE_FILE" \
   --server-side-encryption aws:kms \
+  --ssekms-key-id "$ARTIFACT_KMS_KEY_ARN" \
   --query VersionId \
   --output text)
 
@@ -63,17 +65,26 @@ fi
 
 echo "Verifying unsigned artifact encryption..."
 
-UNSIGNED_ENCRYPTION=$(aws s3api head-object \
+UNSIGNED_METADATA=$(aws s3api head-object \
   --bucket "$ARTIFACT_BUCKET_NAME" \
   --key "$UNSIGNED_KEY" \
   --version-id "$UNSIGNED_VERSION" \
-  --query ServerSideEncryption \
-  --output text)
+  --output json)
+
+UNSIGNED_ENCRYPTION=$(jq -er '.ServerSideEncryption' <<< "$UNSIGNED_METADATA")
+UNSIGNED_KMS_KEY=$(jq -er '.SSEKMSKeyId' <<< "$UNSIGNED_METADATA")
 
 if [[ "$UNSIGNED_ENCRYPTION" != "aws:kms" ]]; then
   echo "ERROR: Unsigned artifact is not encrypted using SSE-KMS."
   exit 1
 fi
+
+if [[ "$UNSIGNED_KMS_KEY" != "$ARTIFACT_KMS_KEY_ARN" ]]; then
+  echo "ERROR: Unsigned artifact uses an unexpected KMS key."
+  exit 1
+fi
+
+echo "Unsigned artifact encryption key verified."
 
 echo "Starting AWS Signer job..."
 
@@ -130,6 +141,7 @@ SIGNED_METADATA=$(aws s3api head-object \
 
 SIGNED_VERSION=$(jq -er '.VersionId' <<< "$SIGNED_METADATA")
 SIGNED_ENCRYPTION=$(jq -er '.ServerSideEncryption' <<< "$SIGNED_METADATA")
+SIGNED_KMS_KEY=$(jq -er '.SSEKMSKeyId' <<< "$SIGNED_METADATA")
 
 if [[ -z "$SIGNED_VERSION" || "$SIGNED_VERSION" == "null" ]]; then
   echo "ERROR: Signed artifact object version is missing."
@@ -140,6 +152,13 @@ if [[ "$SIGNED_ENCRYPTION" != "aws:kms" ]]; then
   echo "ERROR: Signed artifact is not encrypted using SSE-KMS."
   exit 1
 fi
+
+if [[ "$SIGNED_KMS_KEY" != "$ARTIFACT_KMS_KEY_ARN" ]]; then
+  echo "ERROR: Signed artifact uses an unexpected KMS key."
+  exit 1
+fi
+
+echo "Signed artifact encryption key verified."
 
 echo "Downloading exact signed artifact version..."
 
