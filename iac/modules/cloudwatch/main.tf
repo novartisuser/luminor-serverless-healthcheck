@@ -30,3 +30,14 @@ resource "aws_cloudwatch_log_group" "api_gateway" {
     Purpose = "api-gateway-logging"
   })
 }
+
+resource "aws_cloudwatch_log_group" "waf" {
+  name              = "aws-waf-logs-${var.resource_name}"
+  retention_in_days = var.retention_in_days
+  kms_key_id        = var.kms_key_arn
+
+  tags = merge(var.resource_tags, {
+    Name    = "aws-waf-logs-${var.resource_name}"
+    Purpose = "waf-logging"
+  })
+}

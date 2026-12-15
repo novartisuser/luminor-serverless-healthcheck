@@ -17,7 +17,8 @@ locals {
   log_group_arns = [
     "arn:aws:logs:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/${module.labels.id}-lambda",
     "arn:aws:logs:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:log-group:${module.labels.id}-vpc-flow-logs",
-    "arn:aws:logs:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:log-group:${module.labels.id}-api-gateway-logs"
+    "arn:aws:logs:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:log-group:${module.labels.id}-api-gateway-logs",
+    "arn:aws:logs:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:log-group:aws-waf-logs-${module.labels.id}"
   ]
 }
 
@@ -187,8 +188,13 @@ module "api_gateway" {
 module "waf" {
   source = "../../modules/waf"
 
-  resource_name         = module.labels.id
-  api_gateway_stage_arn = module.api_gateway.stage_arn
-  rate_limit            = var.waf_rate_limit
-  resource_tags         = module.labels.tags
+  resource_name = module.labels.id
+  rate_limit    = var.waf_rate_limit
+  log_group_arn = module.cloudwatch.waf_log_group_arn
+  resource_tags = module.labels.tags
+}
+
+resource "aws_wafv2_web_acl_association" "this" {
+  resource_arn = module.api_gateway.stage_arn
+  web_acl_arn  = module.waf.web_acl_arn
 }

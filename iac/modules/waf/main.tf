@@ -108,7 +108,45 @@ resource "aws_wafv2_web_acl" "this" {
   })
 }
 
-resource "aws_wafv2_web_acl_association" "this" {
-  resource_arn = var.api_gateway_stage_arn
-  web_acl_arn  = aws_wafv2_web_acl.this.arn
+# resource "aws_wafv2_web_acl_association" "this" {
+#   resource_arn = var.api_gateway_stage_arn
+#   web_acl_arn  = aws_wafv2_web_acl.this.arn
+# }
+
+resource "aws_wafv2_web_acl_logging_configuration" "this" {
+  resource_arn            = aws_wafv2_web_acl.this.arn
+  log_destination_configs = [trimsuffix(var.log_group_arn, ":*")]
+
+  redacted_fields {
+    single_header {
+      name = "x-api-key"
+    }
+  }
+
+  redacted_fields {
+    single_header {
+      name = "authorization"
+    }
+  }
+
+  redacted_fields {
+    single_header {
+      name = "cookie"
+    }
+  }
+
+  logging_filter {
+    default_behavior = "DROP"
+
+    filter {
+      behavior    = "KEEP"
+      requirement = "MEETS_ANY"
+
+      condition {
+        action_condition {
+          action = "BLOCK"
+        }
+      }
+    }
+  }
 }
