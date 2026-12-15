@@ -4,7 +4,7 @@ output "resource_name" {
 }
 
 output "vpc_id" {
-  description = "ID of the staging VPC"
+  description = "ID of the environment VPC"
   value       = module.vpc.vpc_id
 }
 

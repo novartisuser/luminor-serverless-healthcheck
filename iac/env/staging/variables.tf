@@ -47,11 +47,6 @@ variable "lambda_reserved_concurrency" {
   type        = number
 }
 
-variable "lambda_package_path" {
-  description = "Path to the Lambda deployment ZIP package"
-  type        = string
-}
-
 variable "lambda_package_hash" {
   description = "Base64-encoded SHA256 hash of the Lambda package"
   type        = string
