@@ -852,6 +852,25 @@ data "aws_iam_policy_document" "cloudwatch_deployment" {
     }
   }
 
+  # Read tags by environment-specific log group ARN without relying on tag
+  # context immediately after creation. Mutation still requires ownership.
+  statement {
+    sid    = "ReadEnvironmentLogGroupTags"
+    effect = "Allow"
+
+    actions = [
+      "logs:ListTagsForResource"
+    ]
+
+    resources = [
+      "arn:aws:logs:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/${module.deployment_labels[each.key].id}-lambda",
+      "arn:aws:logs:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:log-group:${module.deployment_labels[each.key].id}-vpc-flow-logs",
+      "arn:aws:logs:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:log-group:${module.deployment_labels[each.key].id}-api-gateway-logs",
+      "arn:aws:logs:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:log-group:aws-waf-logs-${module.deployment_labels[each.key].id}",
+      "arn:aws:logs:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:log-group:API-Gateway-Execution-Logs_*/${each.key}"
+    ]
+  }
+
   statement {
     sid    = "ManageEnvironmentLogGroups"
     effect = "Allow"
@@ -860,7 +879,6 @@ data "aws_iam_policy_document" "cloudwatch_deployment" {
       "logs:DeleteLogGroup",
       "logs:PutRetentionPolicy",
       "logs:AssociateKmsKey",
-      "logs:ListTagsForResource",
       "logs:ListTagsLogGroup"
     ]
 
@@ -1118,6 +1136,8 @@ data "aws_iam_policy_document" "lambda_deployment" {
     }
   }
 
+  # Creation-time tag authorization can include the requested ownership
+  # tags as resource context; require matching values in both contexts.
   statement {
     sid    = "TagNewLambdaCodeSigningConfig"
     effect = "Allow"
@@ -1149,21 +1169,27 @@ data "aws_iam_policy_document" "lambda_deployment" {
     }
 
     condition {
-      test     = "Null"
+      test     = "StringEquals"
       variable = "aws:ResourceTag/Environment"
-      values   = ["true"]
+      values   = [each.key]
     }
 
     condition {
-      test     = "Null"
+      test     = "StringEquals"
       variable = "aws:ResourceTag/Application"
-      values   = ["true"]
+      values   = [var.resource_vars.appname]
     }
 
     condition {
-      test     = "Null"
+      test     = "StringEquals"
       variable = "aws:ResourceTag/Purpose"
-      values   = ["true"]
+      values   = ["lambda-code-signing"]
+    }
+
+    condition {
+      test     = "ForAllValues:StringEquals"
+      variable = "aws:TagKeys"
+      values   = distinct(concat(keys(module.deployment_labels[each.key].tags), ["Name", "Purpose", "DataClassification"]))
     }
   }
 
