@@ -222,6 +222,10 @@ jobs:
       contents: read
       id-token: write
 
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -290,6 +294,89 @@ jobs:
           SIGNING_PROFILE_VERSION_ARN: ${{ vars.SIGNING_PROFILE_VERSION_ARN }}
           AWS_DEFAULT_REGION: ${{ vars.AWS_DEFAULT_REGION }}
         run: bash scripts/sign_lambda.sh
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+          terraform_wrapper: false
+
+      - name: Initialize staging Terraform backend
+        working-directory: iac/env/staging
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TF_STATE_KMS_KEY_ARN: ${{ vars.TF_STATE_KMS_KEY_ARN }}
+        run: |
+          terraform init \
+            -input=false \
+            -lockfile=readonly \
+            -backend-config=backend.hcl \
+            -backend-config="bucket=$TF_STATE_BUCKET" \
+            -backend-config="kms_key_id=$TF_STATE_KMS_KEY_ARN"
+
+      - name: Validate staging Terraform configuration
+        working-directory: iac/env/staging
+        run: terraform validate
+
+      - name: Generate staging Terraform plan
+        working-directory: iac/env/staging
+        env:
+          TF_VAR_lambda_package_bucket: ${{ steps.sign-lambda.outputs.package_bucket }}
+          TF_VAR_lambda_package_key: ${{ steps.sign-lambda.outputs.package_key }}
+          TF_VAR_lambda_package_version: ${{ steps.sign-lambda.outputs.package_version }}
+          TF_VAR_lambda_package_hash: ${{ steps.sign-lambda.outputs.package_hash }}
+          TF_VAR_signing_profile_version_arn: ${{ vars.SIGNING_PROFILE_VERSION_ARN }}
+        run: |
+          terraform plan \
+            -input=false \
+            -no-color \
+            -lock-timeout=5m \
+            -var-file=staging.tfvars \
+            -out=tfplan
+
+      - name: Apply staging Terraform plan
+        working-directory: iac/env/staging
+        run: |
+          terraform apply \
+            -input=false \
+            -no-color \
+            -lock-timeout=5m \
+            tfplan
+
+      - name: Retrieve staging deployment outputs
+        id: deployment-outputs
+        working-directory: iac/env/staging
+        run: |
+          HEALTH_ENDPOINT_URL=$(terraform output -raw health_endpoint_url)
+          API_KEY_ID=$(terraform output -raw api_key_id)
+          DYNAMODB_TABLE_NAME=$(terraform output -raw dynamodb_table_name)
+          LAMBDA_FUNCTION_NAME=$(terraform output -raw lambda_function_name)
+          LAMBDA_FUNCTION_VERSION=$(terraform output -raw lambda_function_version)
+
+          {
+            echo "health_endpoint_url=$HEALTH_ENDPOINT_URL"
+            echo "api_key_id=$API_KEY_ID"
+            echo "dynamodb_table_name=$DYNAMODB_TABLE_NAME"
+            echo "lambda_function_name=$LAMBDA_FUNCTION_NAME"
+            echo "lambda_function_version=$LAMBDA_FUNCTION_VERSION"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "## Staging Deployment"
+            echo ""
+            echo "| Resource | Value |"
+            echo "| --- | --- |"
+            echo "| Environment | staging |"
+            echo "| Health endpoint | $HEALTH_ENDPOINT_URL |"
+            echo "| DynamoDB table | $DYNAMODB_TABLE_NAME |"
+            echo "| Lambda function | $LAMBDA_FUNCTION_NAME |"
+            echo "| Lambda version | $LAMBDA_FUNCTION_VERSION |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove staging Terraform plan
+        if: always()
+        working-directory: iac/env/staging
+        run: rm -f tfplan
 
   deploy-prod:
     name: Deploy Production
