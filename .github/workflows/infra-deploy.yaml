@@ -157,6 +157,9 @@ jobs:
             -r lambda/requirements.txt \
             --strict
 
+      - name: Validate signing script syntax
+        run: bash -n scripts/sign_lambda.sh
+
       - name: Validate smoke test script
         run: bash -n scripts/smoke_test.sh
 
@@ -204,11 +207,15 @@ jobs:
           retention-days: 14
           compression-level: 0
 
-  oidc-staging:
-    name: Verify Staging AWS Authentication
+  deploy-staging:
+    name: Deploy Staging
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+
     needs: package-lambda
+
     if: github.ref == 'refs/heads/main'
+
     environment: staging
 
     permissions:
@@ -216,6 +223,19 @@ jobs:
       id-token: write
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Lambda deployment artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: lambda-package
+          path: dist/
+
+      - name: Verify Lambda artifact checksum
+        working-directory: dist
+        run: sha256sum --check lambda.zip.sha256
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -262,11 +282,24 @@ jobs:
             fi
           done
 
-  oidc-prod:
-    name: Verify Production AWS Authentication
+      - name: Sign Lambda deployment package
+        id: sign-lambda
+        env:
+          ARTIFACT_BUCKET_NAME: ${{ vars.ARTIFACT_BUCKET_NAME }}
+          SIGNING_PROFILE_NAME: ${{ vars.SIGNING_PROFILE_NAME }}
+          SIGNING_PROFILE_VERSION_ARN: ${{ vars.SIGNING_PROFILE_VERSION_ARN }}
+          AWS_DEFAULT_REGION: ${{ vars.AWS_DEFAULT_REGION }}
+        run: bash scripts/sign_lambda.sh
+
+  deploy-prod:
+    name: Deploy Production
     runs-on: ubuntu-latest
-    needs: oidc-staging
+    timeout-minutes: 45
+
+    needs: deploy-staging
+
     if: github.ref == 'refs/heads/main'
+
     environment: prod
 
     permissions:
@@ -274,6 +307,19 @@ jobs:
       id-token: write
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Lambda deployment artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: lambda-package
+          path: dist/
+
+      - name: Verify Lambda artifact checksum
+        working-directory: dist
+        run: sha256sum --check lambda.zip.sha256
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -319,3 +365,12 @@ jobs:
 
             fi
           done
+
+      - name: Sign Lambda deployment package
+        id: sign-lambda
+        env:
+          ARTIFACT_BUCKET_NAME: ${{ vars.ARTIFACT_BUCKET_NAME }}
+          SIGNING_PROFILE_NAME: ${{ vars.SIGNING_PROFILE_NAME }}
+          SIGNING_PROFILE_VERSION_ARN: ${{ vars.SIGNING_PROFILE_VERSION_ARN }}
+          AWS_DEFAULT_REGION: ${{ vars.AWS_DEFAULT_REGION }}
+        run: bash scripts/sign_lambda.sh
