@@ -77,8 +77,16 @@ data "aws_iam_policy_document" "lambda" {
     ]
 
     resources = ["*"]
+
+    condition {
+      test     = "StringEqualsIfExists"
+      variable = "aws:RequestedRegion"
+      values   = [data.aws_region.current.region]
+    }
   }
 
+  # Lambda VPC provisioning requires wildcard resource matching for ENI
+  # permissions. Restrict the Region when present; function code is denied below.
   statement {
     sid    = "CreateLambdaNetworkInterfaces"
     effect = "Allow"
@@ -87,11 +95,13 @@ data "aws_iam_policy_document" "lambda" {
       "ec2:CreateNetworkInterface"
     ]
 
-    resources = [
-      "arn:aws:ec2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:network-interface/*",
-      "arn:aws:ec2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:subnet/*",
-      "arn:aws:ec2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:security-group/*"
-    ]
+    resources = ["*"]
+
+    condition {
+      test     = "StringEqualsIfExists"
+      variable = "aws:RequestedRegion"
+      values   = [data.aws_region.current.region]
+    }
   }
 
   statement {
@@ -104,9 +114,13 @@ data "aws_iam_policy_document" "lambda" {
       "ec2:UnassignPrivateIpAddresses"
     ]
 
-    resources = [
-      "arn:aws:ec2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:network-interface/*"
-    ]
+    resources = ["*"]
+
+    condition {
+      test     = "StringEqualsIfExists"
+      variable = "aws:RequestedRegion"
+      values   = [data.aws_region.current.region]
+    }
   }
 
   statement {
