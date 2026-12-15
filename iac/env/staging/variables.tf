@@ -76,3 +76,13 @@ variable "lambda_package_version" {
   description = "S3 object version of the signed Lambda package"
   type        = string
 }
+
+variable "api_throttling_rate_limit" {
+  description = "Steady-state API request rate per second"
+  type        = number
+}
+
+variable "api_throttling_burst_limit" {
+  description = "Maximum API request burst capacity"
+  type        = number
+}

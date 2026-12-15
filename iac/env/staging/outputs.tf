@@ -42,3 +42,23 @@ output "application_kms_key_arn" {
   description = "ARN of the application KMS key"
   value       = module.kms.key_arn
 }
+
+output "api_id" {
+  description = "ID of the health check REST API"
+  value       = module.api_gateway.api_id
+}
+
+output "health_endpoint_url" {
+  description = "Health check API endpoint URL"
+  value       = module.api_gateway.health_endpoint_url
+}
+
+output "api_key_id" {
+  description = "ID of the health check API key"
+  value       = module.api_gateway.api_key_id
+}
+
+output "api_usage_plan_id" {
+  description = "ID of the API Gateway usage plan"
+  value       = module.api_gateway.usage_plan_id
+}

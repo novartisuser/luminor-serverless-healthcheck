@@ -1,7 +1,5 @@
 data "aws_caller_identity" "current" {}
 
-########### labels module ###########
-
 module "labels" {
   source = "../../modules/labels"
 
@@ -23,22 +21,18 @@ locals {
   ]
 }
 
-######## Application policies and resources ########
-
 data "aws_iam_policy_document" "application_kms" {
-  #checkov:skip=CKV_AWS_109: Account-level IAM delegation is required for key administration.
-  #checkov:skip=CKV_AWS_111: KMS key policy applies only to the attached key.
-  #checkov:skip=CKV_AWS_356: KMS key policies require a wildcard resource representing the attached key.
+  #checkov:skip=CKV_AWS_109: KMS key policy enables account-level IAM delegation.
+  #checkov:skip=CKV_AWS_111: KMS key policy applies only to its associated key.
+  #checkov:skip=CKV_AWS_356: KMS key policies require wildcard resource for the associated key.
 
   statement {
     sid    = "EnableIAMPermissions"
     effect = "Allow"
 
     principals {
-      type = "AWS"
-      identifiers = [
-        "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"
-      ]
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"]
     }
 
     actions = [
@@ -76,10 +70,8 @@ data "aws_iam_policy_document" "application_kms" {
     effect = "Allow"
 
     principals {
-      type = "Service"
-      identifiers = [
-        "logs.${var.resource_vars.region}.amazonaws.com"
-      ]
+      type        = "Service"
+      identifiers = ["logs.${var.resource_vars.region}.amazonaws.com"]
     }
 
     actions = [
@@ -100,8 +92,6 @@ data "aws_iam_policy_document" "application_kms" {
   }
 }
 
-########### KMS Module ###########
-
 module "kms" {
   source = "../../modules/kms"
 
@@ -115,8 +105,6 @@ module "kms" {
   })
 }
 
-############ DynamoDB Module ###########
-
 module "dynamodb" {
   source = "../../modules/dynamodb"
 
@@ -126,8 +114,6 @@ module "dynamodb" {
   resource_tags               = module.labels.tags
 }
 
-############ CloudWatch Module ###########
-
 module "cloudwatch" {
   source = "../../modules/cloudwatch"
 
@@ -136,8 +122,6 @@ module "cloudwatch" {
   kms_key_arn       = module.kms.key_arn
   resource_tags     = module.labels.tags
 }
-
-############## Roles Module ###########
 
 module "roles" {
   source = "../../modules/roles"
@@ -150,7 +134,6 @@ module "roles" {
   resource_tags        = module.labels.tags
 }
 
-############# VPC Module ###########
 module "vpc" {
   source = "../../modules/vpc"
 
@@ -163,8 +146,6 @@ module "vpc" {
   lambda_execution_role_arn = module.roles.lambda_execution_role_arn
   resource_tags             = module.labels.tags
 }
-
-############ Lambda Module ###########
 
 module "lambda" {
   source = "../../modules/lambda"
@@ -187,4 +168,18 @@ module "lambda" {
   resource_tags                  = module.labels.tags
 
   depends_on = [module.vpc]
+}
+
+module "api_gateway" {
+  source = "../../modules/api-gateway"
+
+  resource_name          = module.labels.id
+  environment            = var.resource_vars.environment
+  lambda_function_name   = module.lambda.function_name
+  lambda_alias_name      = module.lambda.alias_name
+  lambda_invoke_arn      = module.lambda.invoke_arn
+  access_log_group_arn   = module.cloudwatch.api_gateway_log_group_arn
+  throttling_rate_limit  = var.api_throttling_rate_limit
+  throttling_burst_limit = var.api_throttling_burst_limit
+  resource_tags          = module.labels.tags
 }
