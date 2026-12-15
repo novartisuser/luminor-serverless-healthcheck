@@ -10,6 +10,11 @@ resource "aws_lambda_code_signing_config" "this" {
   policies {
     untrusted_artifact_on_deployment = "Enforce"
   }
+
+  tags = merge(var.resource_tags, {
+    Name    = "${var.resource_name}-code-signing"
+    Purpose = "lambda-code-signing"
+  })
 }
 
 resource "aws_lambda_function" "this" {

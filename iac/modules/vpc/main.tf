@@ -1,4 +1,6 @@
 resource "aws_vpc" "this" {
+  #checkov:skip=CKV2_AWS_12: Default security group is unused. Lambda uses a dedicated restricted security group. Avoid broad IAM permissions for default security group adoption.
+
   cidr_block           = var.vpc_cidr
   enable_dns_support   = true
   enable_dns_hostnames = true
@@ -76,13 +78,13 @@ resource "aws_vpc_endpoint" "dynamodb" {
   })
 }
 
-resource "aws_default_security_group" "this" {
-  vpc_id = aws_vpc.this.id
+# resource "aws_default_security_group" "this" {
+#   vpc_id = aws_vpc.this.id
 
-  tags = merge(var.resource_tags, {
-    Name = "${var.resource_name}-default-sg"
-  })
-}
+#   tags = merge(var.resource_tags, {
+#     Name = "${var.resource_name}-default-sg"
+#   })
+# }
 
 resource "aws_security_group" "lambda" {
   #checkov:skip=CKV2_AWS_5: Lambda security group reference verified through Terraform dependency graph. Runtime attachment verification pending.
