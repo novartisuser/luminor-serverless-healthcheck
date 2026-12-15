@@ -18,7 +18,7 @@ deletion_protection_enabled = false
 
 lambda_memory_size          = 128
 lambda_timeout              = 10
-lambda_reserved_concurrency = 10
+lambda_reserved_concurrency = -1
 
 api_throttling_rate_limit  = 5
 api_throttling_burst_limit = 10
