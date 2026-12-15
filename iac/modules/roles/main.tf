@@ -17,8 +17,9 @@ data "aws_iam_policy_document" "lambda_assume_role" {
 }
 
 resource "aws_iam_role" "lambda" {
-  name               = "${var.resource_name}-lambda-role"
-  assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
+  name                 = "${var.resource_name}-lambda-role"
+  assume_role_policy   = data.aws_iam_policy_document.lambda_assume_role.json
+  permissions_boundary = var.lambda_permissions_boundary_arn
 
   tags = merge(var.resource_tags, {
     Name    = "${var.resource_name}-lambda-role"
@@ -176,8 +177,9 @@ data "aws_iam_policy_document" "flow_logs_assume_role" {
 }
 
 resource "aws_iam_role" "flow_logs" {
-  name               = "${var.resource_name}-flow-log-role"
-  assume_role_policy = data.aws_iam_policy_document.flow_logs_assume_role.json
+  name                 = "${var.resource_name}-flow-log-role"
+  assume_role_policy   = data.aws_iam_policy_document.flow_logs_assume_role.json
+  permissions_boundary = var.flow_logs_permissions_boundary_arn
 
   tags = merge(var.resource_tags, {
     Name    = "${var.resource_name}-flow-log-role"

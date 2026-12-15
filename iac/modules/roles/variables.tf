@@ -28,3 +28,13 @@ variable "lambda_function_arn" {
   description = "Unqualified ARN of the Lambda function"
   type        = string
 }
+
+variable "lambda_permissions_boundary_arn" {
+  description = "ARN of the permissions boundary for the Lambda execution role"
+  type        = string
+}
+
+variable "flow_logs_permissions_boundary_arn" {
+  description = "ARN of the permissions boundary for the VPC flow logs execution role"
+  type        = string
+}

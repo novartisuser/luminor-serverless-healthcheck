@@ -160,7 +160,12 @@ module "roles" {
   lambda_log_group_arn = module.cloudwatch.lambda_log_group_arn
   flow_log_group_arn   = module.cloudwatch.flow_log_group_arn
   lambda_function_arn  = local.lambda_function_arn
-  resource_tags        = module.labels.tags
+
+  lambda_permissions_boundary_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${module.labels.id}-lambda-boundary"
+
+  flow_logs_permissions_boundary_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${module.labels.id}-flow-log-boundary"
+
+  resource_tags = module.labels.tags
 }
 
 module "vpc" {
