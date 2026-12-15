@@ -22,3 +22,5 @@ lambda_reserved_concurrency = 10
 
 api_throttling_rate_limit  = 5
 api_throttling_burst_limit = 10
+
+waf_rate_limit = 1000

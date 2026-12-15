@@ -32,3 +32,8 @@ output "usage_plan_id" {
   description = "ID of the API Gateway usage plan"
   value       = aws_api_gateway_usage_plan.this.id
 }
+
+output "stage_arn" {
+  description = "ARN of the API Gateway stage"
+  value       = aws_api_gateway_stage.this.arn
+}

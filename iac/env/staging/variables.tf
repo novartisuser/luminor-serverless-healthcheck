@@ -86,3 +86,8 @@ variable "api_throttling_burst_limit" {
   description = "Maximum API request burst capacity"
   type        = number
 }
+
+variable "waf_rate_limit" {
+  description = "WAF request rate limit per IP address over five minutes"
+  type        = number
+}

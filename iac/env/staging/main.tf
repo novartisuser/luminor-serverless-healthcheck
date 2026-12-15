@@ -183,3 +183,12 @@ module "api_gateway" {
   throttling_burst_limit = var.api_throttling_burst_limit
   resource_tags          = module.labels.tags
 }
+
+module "waf" {
+  source = "../../modules/waf"
+
+  resource_name         = module.labels.id
+  api_gateway_stage_arn = module.api_gateway.stage_arn
+  rate_limit            = var.waf_rate_limit
+  resource_tags         = module.labels.tags
+}

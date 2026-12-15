@@ -62,3 +62,13 @@ output "api_usage_plan_id" {
   description = "ID of the API Gateway usage plan"
   value       = module.api_gateway.usage_plan_id
 }
+
+output "waf_web_acl_id" {
+  description = "ID of the WAF Web ACL"
+  value       = module.waf.web_acl_id
+}
+
+output "waf_web_acl_arn" {
+  description = "ARN of the WAF Web ACL"
+  value       = module.waf.web_acl_arn
+}
