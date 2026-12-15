@@ -635,3 +635,54 @@ jobs:
         if: always()
         working-directory: iac/env/prod
         run: rm -f tfplan
+
+      - name: Run production smoke test
+        id: smoke-test
+        env:
+          HEALTH_ENDPOINT_URL: ${{ steps.deployment-outputs.outputs.health_endpoint_url }}
+          API_KEY_ID: ${{ steps.deployment-outputs.outputs.api_key_id }}
+          AWS_DEFAULT_REGION: ${{ vars.AWS_DEFAULT_REGION }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          API_KEY=$(aws apigateway get-api-key \
+            --api-key "$API_KEY_ID" \
+            --include-value \
+            --query value \
+            --output text)
+
+          if [[ -z "$API_KEY" || "$API_KEY" == "None" || "$API_KEY" == "null" ]]; then
+            echo "ERROR: Unable to retrieve production API key."
+            exit 1
+          fi
+
+          echo "::add-mask::$API_KEY"
+          export API_KEY
+
+          bash scripts/smoke_test.sh
+
+      - name: Publish production smoke test summary
+        if: always()
+        env:
+          SMOKE_TEST_OUTCOME: ${{ steps.smoke-test.outcome }}
+        shell: bash
+        run: |
+          {
+            echo "## Production Smoke Test"
+            echo ""
+            echo "| Check | Result |"
+            echo "| --- | --- |"
+
+            case "$SMOKE_TEST_OUTCOME" in
+              success)
+                echo "| HTTP 200, response body and request ID | Passed |"
+                ;;
+              failure)
+                echo "| Production smoke test step | Failed |"
+                ;;
+              *)
+                echo "| Production smoke test step | Not completed |"
+                ;;
+            esac
+          } >> "$GITHUB_STEP_SUMMARY"
