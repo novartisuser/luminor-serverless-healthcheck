@@ -1,17 +1,18 @@
+
 name: Luminor Infrastructure Deployment
 
 on:
   push:
     branches:
       - main
-      - 'feature/**'
-      - 'fix/**'
+      - "feature/**"
+      - "fix/**"
     paths:
-      - 'iac/**'
-      - 'lambda/**'
-      - 'tests/**'
-      - 'scripts/**'
-      - '.github/workflows/infra-deploy.yaml'
+      - "iac/**"
+      - "lambda/**"
+      - "tests/**"
+      - "scripts/**"
+      - ".github/workflows/infra-deploy.yaml"
 
   pull_request:
     branches:
@@ -24,11 +25,11 @@ permissions:
 
 jobs:
   ci-iac:
-    name: CI - IaC
+    name: Infrastructure Validation and Security Scan
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Terraform
@@ -36,29 +37,83 @@ jobs:
         with:
           terraform_version: "1.10.5"
 
-      - name: Terraform Format
+      - name: Check Terraform formatting
         run: terraform fmt -check -recursive iac
 
-      - name: Terraform Init
+      - name: Verify environment configuration consistency
+        shell: bash
+        run: |
+          files=(
+            main.tf
+            variables.tf
+            outputs.tf
+            providers.tf
+            versions.tf
+            backend.tf
+            .terraform.lock.hcl
+          )
+
+          for file in "${files[@]}"; do
+            if ! diff -u "iac/env/staging/$file" "iac/env/prod/$file"; then
+              echo "ERROR: Environment configuration mismatch in $file"
+              exit 1
+            fi
+
+            echo "PASS: $file"
+          done
+
+      - name: Initialize bootstrap Terraform
         working-directory: iac/bootstrap
         run: terraform init -backend=false -input=false
 
-      - name: Terraform Validate
+      - name: Validate bootstrap Terraform
         working-directory: iac/bootstrap
         run: terraform validate
 
-      - name: Run Checkov
+      - name: Initialize staging Terraform
+        working-directory: iac/env/staging
+        run: terraform init -backend=false -input=false
+
+      - name: Validate staging Terraform
+        working-directory: iac/env/staging
+        run: terraform validate
+
+      - name: Initialize production Terraform
+        working-directory: iac/env/prod
+        run: terraform init -backend=false -input=false
+
+      - name: Validate production Terraform
+        working-directory: iac/env/prod
+        run: terraform validate
+
+      - name: Scan bootstrap infrastructure
         uses: bridgecrewio/checkov-action@v12
         with:
-          directory: iac
+          directory: iac/bootstrap
+          framework: terraform
+          soft_fail: false
+
+      - name: Scan staging infrastructure
+        if: ${{ success() || failure() }}
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: iac/env/staging
+          framework: terraform
+          soft_fail: false
+
+      - name: Scan production infrastructure
+        if: ${{ success() || failure() }}
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: iac/env/prod
           framework: terraform
           soft_fail: false
 
   oidc-staging:
     name: Verify Staging AWS Authentication
+    runs-on: ubuntu-latest
     needs: ci-iac
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
     environment: staging
 
     permissions:
@@ -66,17 +121,17 @@ jobs:
       id-token: write
 
     steps:
-      - name: Configure AWS Credentials
+      - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_DEFAULT_REGION }}
           role-session-name: github-staging-${{ github.run_id }}
 
-      - name: Verify AWS Identity
+      - name: Verify AWS identity
         run: aws sts get-caller-identity
 
-      - name: Verify Staging State Access
+      - name: Verify staging Terraform state access
         env:
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
         run: |
@@ -85,32 +140,38 @@ jobs:
             --prefix "staging/" \
             --max-keys 1
 
-      - name: Verify Staging State Isolation
+      - name: Verify staging state isolation
         env:
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
-        shell: bash
         run: |
           for prefix in prod/ bootstrap/; do
+            echo "Verifying access is denied for $prefix"
+
             if output=$(aws s3api list-objects-v2 \
               --bucket "$TF_STATE_BUCKET" \
               --prefix "$prefix" \
               --max-keys 1 2>&1); then
+
               echo "ERROR: Unexpected access to $prefix"
               exit 1
+
             elif [[ "$output" == *"AccessDenied"* ]]; then
-              echo "PASS: Access denied to $prefix"
+
+              echo "Access correctly denied for $prefix"
+
             else
-              echo "ERROR: Unexpected AWS error"
+
               echo "$output"
               exit 1
+
             fi
           done
 
   oidc-prod:
     name: Verify Production AWS Authentication
+    runs-on: ubuntu-latest
     needs: oidc-staging
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
     environment: prod
 
     permissions:
@@ -118,17 +179,17 @@ jobs:
       id-token: write
 
     steps:
-      - name: Configure AWS Credentials
+      - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_DEFAULT_REGION }}
           role-session-name: github-prod-${{ github.run_id }}
 
-      - name: Verify AWS Identity
+      - name: Verify AWS identity
         run: aws sts get-caller-identity
 
-      - name: Verify Production State Access
+      - name: Verify production Terraform state access
         env:
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
         run: |
@@ -137,23 +198,29 @@ jobs:
             --prefix "prod/" \
             --max-keys 1
 
-      - name: Verify Production State Isolation
+      - name: Verify production state isolation
         env:
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
-        shell: bash
         run: |
           for prefix in staging/ bootstrap/; do
+            echo "Verifying access is denied for $prefix"
+
             if output=$(aws s3api list-objects-v2 \
               --bucket "$TF_STATE_BUCKET" \
               --prefix "$prefix" \
               --max-keys 1 2>&1); then
+
               echo "ERROR: Unexpected access to $prefix"
               exit 1
+
             elif [[ "$output" == *"AccessDenied"* ]]; then
-              echo "PASS: Access denied to $prefix"
+
+              echo "Access correctly denied for $prefix"
+
             else
-              echo "ERROR: Unexpected AWS error"
+
               echo "$output"
               exit 1
+
             fi
           done
