@@ -55,6 +55,18 @@ data "aws_iam_policy_document" "lambda" {
   }
 
   statement {
+    sid    = "PublishXRayTraces"
+    effect = "Allow"
+
+    actions = [
+      "xray:PutTraceSegments",
+      "xray:PutTelemetryRecords"
+    ]
+
+    resources = ["*"]
+  }
+
+  statement {
     sid    = "DescribeLambdaNetworkResources"
     effect = "Allow"
 

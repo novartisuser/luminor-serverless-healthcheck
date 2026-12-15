@@ -7,6 +7,10 @@ resource "aws_api_gateway_rest_api" "this" {
     types = ["REGIONAL"]
   }
 
+  lifecycle {
+    create_before_destroy = true
+  }
+
   tags = merge(var.resource_tags, {
     Name    = "${var.resource_name}-api"
     Purpose = "health-check-api"
@@ -97,9 +101,14 @@ resource "aws_api_gateway_deployment" "this" {
 }
 
 resource "aws_api_gateway_stage" "this" {
-  rest_api_id   = aws_api_gateway_rest_api.this.id
-  deployment_id = aws_api_gateway_deployment.this.id
-  stage_name    = var.environment
+  #checkov:skip=CKV_AWS_120: Caching is disabled because every POST request must be processed and persisted in DynamoDB.
+  #checkov:skip=CKV2_AWS_51: Backend client certificates are not applicable to native Lambda proxy integration.
+
+  rest_api_id           = aws_api_gateway_rest_api.this.id
+  deployment_id         = aws_api_gateway_deployment.this.id
+  stage_name            = var.environment
+  xray_tracing_enabled  = true
+  cache_cluster_enabled = false
 
   access_log_settings {
     destination_arn = trimsuffix(var.access_log_group_arn, ":*")
@@ -124,6 +133,8 @@ resource "aws_api_gateway_stage" "this" {
 }
 
 resource "aws_api_gateway_method_settings" "this" {
+  #checkov:skip=CKV_AWS_225: Every POST request must invoke Lambda and create a unique DynamoDB record.
+
   rest_api_id = aws_api_gateway_rest_api.this.id
   stage_name  = aws_api_gateway_stage.this.stage_name
   method_path = "*/*"
@@ -132,6 +143,7 @@ resource "aws_api_gateway_method_settings" "this" {
     metrics_enabled        = true
     logging_level          = "ERROR"
     data_trace_enabled     = false
+    caching_enabled        = false
     throttling_rate_limit  = var.throttling_rate_limit
     throttling_burst_limit = var.throttling_burst_limit
   }
@@ -180,6 +192,5 @@ resource "aws_lambda_permission" "api_gateway" {
   function_name = var.lambda_function_name
   qualifier     = var.lambda_alias_name
   principal     = "apigateway.amazonaws.com"
-
-  source_arn = "${aws_api_gateway_rest_api.this.execution_arn}/${var.environment}/POST/health"
+  source_arn    = "${aws_api_gateway_rest_api.this.execution_arn}/${var.environment}/POST/health"
 }
