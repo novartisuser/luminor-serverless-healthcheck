@@ -11,7 +11,7 @@ on:
       - "lambda/**"
       - "tests/**"
       - "scripts/**"
-      - ".github/workflows/infra-deploy.yaml"
+      - ".github/workflows/**"
 
   pull_request:
     branches:
