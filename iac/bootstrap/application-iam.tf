@@ -175,6 +175,7 @@ data "aws_iam_policy_document" "kms_deployment" {
     }
   }
 
+  # Match ownership in both contexts; do not allow claiming untagged keys.
   statement {
     sid    = "TagNewApplicationKMSKey"
     effect = "Allow"
@@ -210,21 +211,27 @@ data "aws_iam_policy_document" "kms_deployment" {
     }
 
     condition {
-      test     = "Null"
+      test     = "StringEquals"
       variable = "aws:ResourceTag/Environment"
-      values   = ["true"]
+      values   = [each.key]
     }
 
     condition {
-      test     = "Null"
+      test     = "StringEquals"
       variable = "aws:ResourceTag/Application"
-      values   = ["true"]
+      values   = [var.resource_vars.appname]
     }
 
     condition {
-      test     = "Null"
+      test     = "StringEquals"
       variable = "aws:ResourceTag/Purpose"
-      values   = ["true"]
+      values   = ["application-encryption"]
+    }
+
+    condition {
+      test     = "ForAllValues:StringEquals"
+      variable = "aws:TagKeys"
+      values   = distinct(concat(keys(module.deployment_labels[each.key].tags), ["Name", "Purpose", "DataClassification"]))
     }
   }
 
@@ -1346,6 +1353,8 @@ data "aws_iam_policy_document" "api_gateway_deployment" {
     }
   }
 
+  # Permit matching ownership during dependent tag authorization.
+  # Fail closed when resource ownership context is missing.
   statement {
     sid    = "TagAPIGatewayResourcesOnCreation"
     effect = "Allow"
@@ -1373,15 +1382,21 @@ data "aws_iam_policy_document" "api_gateway_deployment" {
     }
 
     condition {
-      test     = "Null"
+      test     = "StringEquals"
       variable = "aws:ResourceTag/Environment"
-      values   = ["true"]
+      values   = [each.key]
     }
 
     condition {
-      test     = "Null"
+      test     = "StringEquals"
       variable = "aws:ResourceTag/Application"
-      values   = ["true"]
+      values   = [var.resource_vars.appname]
+    }
+
+    condition {
+      test     = "ForAllValues:StringEquals"
+      variable = "aws:TagKeys"
+      values   = distinct(concat(keys(module.deployment_labels[each.key].tags), ["Name", "Purpose", "DataClassification"]))
     }
   }
 
@@ -1462,7 +1477,7 @@ data "aws_iam_policy_document" "api_gateway_deployment" {
   }
 
   statement {
-    sid    = "DenyExistingEnvironmentTagModification"
+    sid    = "DenyIncorrectAPIGatewayEnvironmentTag"
     effect = "Deny"
 
     actions = [
@@ -1474,14 +1489,39 @@ data "aws_iam_policy_document" "api_gateway_deployment" {
     ]
 
     condition {
-      test     = "ForAnyValue:StringEqualsIgnoreCase"
-      variable = "aws:TagKeys"
-      values   = ["Environment", "Application"]
+      test     = "StringNotEquals"
+      variable = "aws:RequestTag/Environment"
+      values   = [each.key]
     }
 
     condition {
       test     = "Null"
-      variable = "aws:ResourceTag/Environment"
+      variable = "aws:RequestTag/Environment"
+      values   = ["false"]
+    }
+  }
+
+  statement {
+    sid    = "DenyIncorrectAPIGatewayApplicationTag"
+    effect = "Deny"
+
+    actions = [
+      "apigateway:PUT"
+    ]
+
+    resources = [
+      "arn:aws:apigateway:${var.resource_vars.region}::/tags/*"
+    ]
+
+    condition {
+      test     = "StringNotEquals"
+      variable = "aws:RequestTag/Application"
+      values   = [var.resource_vars.appname]
+    }
+
+    condition {
+      test     = "Null"
+      variable = "aws:RequestTag/Application"
       values   = ["false"]
     }
   }
@@ -1623,6 +1663,50 @@ data "aws_iam_policy_document" "waf_deployment" {
     resources = [
       "arn:aws:wafv2:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:regional/webacl/${module.deployment_labels[each.key].id}-waf/*"
     ]
+  }
+
+  # The Web ACL ARN restricts tagging to the environment-specific name, including during creation.
+  statement {
+    sid    = "TagEnvironmentWebACLOnCreation"
+    effect = "Allow"
+
+    actions = [
+      "wafv2:TagResource"
+    ]
+
+    resources = [
+      "arn:aws:wafv2:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:regional/webacl/${module.deployment_labels[each.key].id}-waf/*"
+    ]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/Environment"
+      values   = [each.key]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/Application"
+      values   = [var.resource_vars.appname]
+    }
+
+    condition {
+      test     = "StringEqualsIfExists"
+      variable = "aws:ResourceTag/Environment"
+      values   = [each.key]
+    }
+
+    condition {
+      test     = "StringEqualsIfExists"
+      variable = "aws:ResourceTag/Application"
+      values   = [var.resource_vars.appname]
+    }
+
+    condition {
+      test     = "ForAllValues:StringEquals"
+      variable = "aws:TagKeys"
+      values   = distinct(concat(keys(module.deployment_labels[each.key].tags), ["Name", "Purpose", "DataClassification"]))
+    }
   }
 
   statement {
