@@ -8,7 +8,7 @@ The service exposes a secured `POST /health` endpoint, validates incoming reques
 
 ![AWS application architecture showing the request path, isolated environment resources and shared bootstrap](docs/aws-architecture.png)
 
-*Diagram uses the official [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/). The application stack shown is deployed separately for staging and production.*
+*The application stack shown is deployed separately for staging and production.*
 
 Staging and production use the same Terraform modules but maintain their own VPC, API Gateway, Lambda, DynamoDB table, WAF, application KMS key and IAM roles. Both are deployed in `eu-north-1` in the same AWS account.
 
