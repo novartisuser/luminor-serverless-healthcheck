@@ -327,7 +327,7 @@ The end-to-end pipeline was successfully exercised against both staging and prod
 | Manual production approval and Terraform deployment | Passed |
 | Production smoke test | Passed |
 
-**Deployment evidence:** [Successful CI/CD pipeline execution](https://github.com/novartisuser/luminor-serverless-healthcheck/actions/runs/49782102173).
+**Deployment evidence:** [Successful CI/CD pipeline execution](https://github.com/novartisuser/luminor-serverless-healthcheck/actions/runs/49827048844).
 
 Both environments were independently verified through live API requests, DynamoDB persistence and CloudWatch logs.
 
