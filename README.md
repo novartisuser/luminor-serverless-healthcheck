@@ -8,7 +8,7 @@ The service exposes a secured `POST /health` endpoint, validates incoming reques
 
 ![AWS application architecture showing the request path, isolated environment resources and shared bootstrap](docs/aws-architecture.png)
 
-*The application stack shown is deployed separately for staging and production.*
+*The application stack is deployed independently in staging and production environments.*
 
 Staging and production use the same Terraform modules but maintain their own VPC, API Gateway, Lambda, DynamoDB table, WAF, application KMS key and IAM roles. Both are deployed in `eu-north-1` in the same AWS account.
 
@@ -327,7 +327,9 @@ The end-to-end pipeline was successfully exercised against both staging and prod
 | Manual production approval and Terraform deployment | Passed |
 | Production smoke test | Passed |
 
-See the repository's [GitHub Actions runs](https://github.com/novartisuser/luminor-serverless-healthcheck/actions) for execution history, deployment details and test summaries.
+**Deployment evidence:** [Successful CI/CD pipeline execution](https://github.com/novartisuser/luminor-serverless-healthcheck/actions/runs/49782102173).
+
+Both environments were independently verified through live API requests, DynamoDB persistence and CloudWatch logs.
 
 ## Operations and cleanup
 
