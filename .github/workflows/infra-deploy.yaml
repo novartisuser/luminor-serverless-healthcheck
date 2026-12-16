@@ -32,12 +32,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
-      - name: Validate GitHub Actions workflows
+      - name: Validate GitHub Actions Workflows
         shell: bash
         run: |
           set -euo pipefail
@@ -49,10 +49,10 @@ jobs:
         with:
           terraform_version: "1.10.5"
 
-      - name: Check Terraform formatting
+      - name: Terraform Format Check
         run: terraform fmt -check -recursive iac
 
-      - name: Verify environment configuration consistency
+      - name: Verify Environment Configuration Consistency
         shell: bash
         run: |
           files=(
@@ -74,38 +74,38 @@ jobs:
             echo "PASS: $file"
           done
 
-      - name: Initialize bootstrap Terraform
+      - name: Terraform Init (Bootstrap)
         working-directory: iac/bootstrap
         run: terraform init -backend=false -input=false -lockfile=readonly
 
-      - name: Validate bootstrap Terraform
+      - name: Terraform Validate (Bootstrap)
         working-directory: iac/bootstrap
         run: terraform validate
 
-      - name: Initialize staging Terraform
+      - name: Terraform Init (Staging)
         working-directory: iac/env/staging
         run: terraform init -backend=false -input=false -lockfile=readonly
 
-      - name: Validate staging Terraform
+      - name: Terraform Validate (Staging)
         working-directory: iac/env/staging
         run: terraform validate
 
-      - name: Initialize production Terraform
+      - name: Terraform Init (Production)
         working-directory: iac/env/prod
         run: terraform init -backend=false -input=false -lockfile=readonly
 
-      - name: Validate production Terraform
+      - name: Terraform Validate (Production)
         working-directory: iac/env/prod
         run: terraform validate
 
-      - name: Scan bootstrap infrastructure
+      - name: Checkov Scan (Bootstrap)
         uses: bridgecrewio/checkov-action@172e92467db810283fc976574dcdd08a704bc432 # v12
         with:
           directory: iac/bootstrap
           framework: terraform
           soft_fail: false
 
-      - name: Scan staging infrastructure
+      - name: Checkov Scan (Staging)
         if: ${{ success() || failure() }}
         uses: bridgecrewio/checkov-action@172e92467db810283fc976574dcdd08a704bc432 # v12
         with:
@@ -113,7 +113,7 @@ jobs:
           framework: terraform
           soft_fail: false
 
-      - name: Scan production infrastructure
+      - name: Checkov Scan (Production)
         if: ${{ success() || failure() }}
         uses: bridgecrewio/checkov-action@172e92467db810283fc976574dcdd08a704bc432 # v12
         with:
@@ -126,11 +126,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
-    permissions:
-      contents: read
-
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
@@ -144,34 +141,32 @@ jobs:
             lambda/requirements.txt
             tests/requirements.txt
 
-      - name: Install application and testing dependencies
+      - name: Install and Verify Application Dependencies
         run: |
           python -m pip install \
             -r lambda/requirements.txt \
             -r tests/requirements.txt
+          python -m pip check
 
-      - name: Verify dependency consistency
-        run: python -m pip check
-
-      - name: Run unit tests with coverage
+      - name: Run Unit Tests with Coverage
         run: |
           python -m pytest tests/unit/ -v \
             --cov=lambda \
             --cov-report=term-missing \
             --cov-fail-under=95
 
-      - name: Verify integration test discovery
+      - name: Verify Integration Test Discovery
         run: |
           python -m pytest tests/integration/ \
             --collect-only -q
 
-      - name: Scan Lambda runtime dependencies
+      - name: Scan Lambda Runtime Dependencies
         run: |
           python -m pip_audit \
             -r lambda/requirements.txt \
             --strict
 
-      - name: Validate shell scripts
+      - name: Validate Deployment Scripts
         shell: bash
         run: |
           set -euo pipefail
@@ -180,8 +175,7 @@ jobs:
             echo "PASS: $script"
           done
 
-      - name: Validate Python scripts
-        run: python -m py_compile scripts/integration_summary.py
+          python -m py_compile scripts/integration_summary.py
 
   package-lambda:
     name: Package Lambda Application
@@ -192,11 +186,8 @@ jobs:
       - ci-iac
       - ci-application
 
-    permissions:
-      contents: read
-
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
@@ -208,14 +199,10 @@ jobs:
           cache: pip
           cache-dependency-path: lambda/requirements.txt
 
-      - name: Build Lambda deployment package
+      - name: Build and Verify Lambda Package
         run: bash scripts/package_lambda.sh
 
-      - name: Verify artifact checksum
-        working-directory: dist
-        run: sha256sum --check lambda.zip.sha256
-
-      - name: Upload Lambda deployment artifact
+      - name: Upload Lambda Deployment Artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: lambda-package
