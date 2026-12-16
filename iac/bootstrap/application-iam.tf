@@ -1596,13 +1596,13 @@ data "aws_iam_policy_document" "api_gateway_deployment" {
     ]
 
     resources = [
-      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/apigateway.amazonaws.com/AWSServiceRoleForAPIGateway"
+      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/ops.apigateway.amazonaws.com/AWSServiceRoleForAPIGateway"
     ]
 
     condition {
       test     = "StringEquals"
       variable = "iam:AWSServiceName"
-      values   = ["apigateway.amazonaws.com"]
+      values   = ["ops.apigateway.amazonaws.com"]
     }
   }
 }
