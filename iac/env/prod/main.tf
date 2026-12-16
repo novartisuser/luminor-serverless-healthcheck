@@ -155,11 +155,12 @@ module "cloudwatch" {
 module "roles" {
   source = "../../modules/roles"
 
-  resource_name        = module.labels.id
-  dynamodb_table_arn   = module.dynamodb.table_arn
-  lambda_log_group_arn = module.cloudwatch.lambda_log_group_arn
-  flow_log_group_arn   = module.cloudwatch.flow_log_group_arn
-  lambda_function_arn  = local.lambda_function_arn
+  resource_name           = module.labels.id
+  dynamodb_table_arn      = module.dynamodb.table_arn
+  application_kms_key_arn = module.kms.key_arn
+  lambda_log_group_arn    = module.cloudwatch.lambda_log_group_arn
+  flow_log_group_arn      = module.cloudwatch.flow_log_group_arn
+  lambda_function_arn     = local.lambda_function_arn
 
   lambda_permissions_boundary_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${module.labels.id}-lambda-boundary"
 

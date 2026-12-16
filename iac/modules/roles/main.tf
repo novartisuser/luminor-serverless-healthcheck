@@ -42,6 +42,35 @@ data "aws_iam_policy_document" "lambda" {
   }
 
   statement {
+    sid    = "DecryptDynamoDBTableKey"
+    effect = "Allow"
+
+    actions = ["kms:Decrypt"]
+
+    resources = [
+      var.application_kms_key_arn
+    ]
+
+    condition {
+      test     = "StringEquals"
+      variable = "kms:ViaService"
+      values   = ["dynamodb.${data.aws_region.current.region}.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "kms:EncryptionContext:aws:dynamodb:tableName"
+      values   = ["${var.resource_name}-requests-db"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "kms:EncryptionContext:aws:dynamodb:subscriberId"
+      values   = [data.aws_caller_identity.current.account_id]
+    }
+  }
+
+  statement {
     sid    = "WriteCloudWatchLogs"
     effect = "Allow"
 
