@@ -1788,13 +1788,13 @@ data "aws_iam_policy_document" "waf_deployment" {
     ]
 
     condition {
-      test     = "StringEquals"
+      test     = "StringEqualsIfExists"
       variable = "aws:ResourceTag/Environment"
       values   = [each.key]
     }
 
     condition {
-      test     = "StringEquals"
+      test     = "StringEqualsIfExists"
       variable = "aws:ResourceTag/Application"
       values   = [var.resource_vars.appname]
     }
