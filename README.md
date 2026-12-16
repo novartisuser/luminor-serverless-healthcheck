@@ -6,31 +6,9 @@ The service exposes a secured `POST /health` endpoint, validates incoming reques
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    Client["API client"] -->|"HTTPS · POST /health · API key"| API
-    subgraph Env["Application environment (staging or prod)"]
-        WAF["AWS WAF<br/>Managed rules and rate limit"] -. protects .-> API
-        API["Regional API Gateway REST API<br/>Request validation and throttling"]
-        subgraph VPC["Environment VPC"]
-            subgraph Private["Private subnets in two AZs"]
-                Lambda["Python Lambda<br/>Published version · live alias"]
-            end
-            Endpoint["DynamoDB gateway endpoint"]
-            Lambda --> Endpoint
-        end
-        API -->|"Lambda proxy integration"| Lambda
-        Endpoint --> DDB["DynamoDB<br/>Request records"]
-        KMS["Application KMS key"] -. encryption .-> DDB
-        KMS -. encryption .-> Lambda
-        Logs["CloudWatch Logs"]
-        API -. logs .-> Logs
-        Lambda -. logs .-> Logs
-        WAF -. logs .-> Logs
-        VPC -. flow logs .-> Logs
-        KMS -. encryption .-> Logs
-    end
-```
+![AWS application architecture showing the request path, isolated environment resources and shared bootstrap](docs/aws-architecture.png)
+
+*Diagram uses the official [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/). The application stack shown is deployed separately for staging and production.*
 
 Staging and production use the same Terraform modules but maintain their own VPC, API Gateway, Lambda, DynamoDB table, WAF, application KMS key and IAM roles. Both are deployed in `eu-north-1` in the same AWS account.
 
@@ -49,6 +27,8 @@ A separate bootstrap stack provisions the shared Terraform backend, GitHub OIDC 
 │   │   ├── staging/            # Staging root module and staging.tfvars
 │   │   └── prod/               # Production root module and prod.tfvars
 │   └── modules/                # Reusable AWS infrastructure modules
+├── docs/
+│   └── aws-architecture.png    # AWS application architecture diagram
 ├── lambda/
 │   ├── handler.py              # Request validation, persistence and response
 │   └── requirements.txt        # Runtime dependencies
