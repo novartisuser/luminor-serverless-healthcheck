@@ -1,5 +1,4 @@
-# Labels - consistent naming/tagging
-
+##### Tagging #####
 resource_vars = {
   appname     = "health-check"
   region      = "eu-north-1"
@@ -8,10 +7,10 @@ resource_vars = {
   label_order = ["environment", "appname"]
 }
 
-# GitHub configuration
-
+##### GitHub Configuration #####
 github_repository    = "novartisuser/luminor-serverless-healthcheck"
 github_owner_id      = "174642875"
 github_repository_id = "1495120173"
 
+##### Deployment Environments #####
 environments = ["staging", "prod"]
