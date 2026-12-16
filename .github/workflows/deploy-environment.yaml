@@ -1,4 +1,3 @@
-
 name: Deploy Environment
 
 on:
@@ -34,22 +33,22 @@ jobs:
       DEPLOYMENT_ENVIRONMENT: ${{ inputs.environment }}
 
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
-      - name: Download Lambda deployment artifact
+      - name: Download Lambda Deployment Artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: lambda-package
           path: dist/
 
-      - name: Verify Lambda artifact checksum
+      - name: Verify Lambda Artifact Checksum
         working-directory: dist
         run: sha256sum --check lambda.zip.sha256
 
-      - name: Verify deployment commit is current
+      - name: Verify Deployment Commit
         run: bash scripts/verify_commit.sh
 
       - name: Setup Terraform
@@ -58,7 +57,7 @@ jobs:
           terraform_version: "1.10.5"
           terraform_wrapper: false
 
-      - name: Setup Python for integration testing
+      - name: Setup Python for Integration Tests
         if: inputs.environment == 'staging'
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -68,7 +67,7 @@ jobs:
             lambda/requirements.txt
             tests/requirements.txt
 
-      - name: Install integration testing dependencies
+      - name: Install and Verify Integration Test Dependencies
         if: inputs.environment == 'staging'
         run: |
           python -m pip install \
@@ -77,22 +76,23 @@ jobs:
 
           python -m pip check
 
-      - name: Configure AWS credentials
+      - name: Configure AWS Credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_DEFAULT_REGION }}
           role-session-name: github-${{ inputs.environment }}-${{ github.run_id }}
 
-      - name: Verify AWS identity
-        run: aws sts get-caller-identity
-
-      - name: Verify Terraform state access and isolation
+      - name: Verify AWS Identity and State Isolation
         env:
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
-        run: bash scripts/verify_state_access.sh "$DEPLOYMENT_ENVIRONMENT"
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws sts get-caller-identity
+          bash scripts/verify_state_access.sh "$DEPLOYMENT_ENVIRONMENT"
 
-      - name: Sign Lambda deployment package
+      - name: Sign Lambda Artifact
         id: sign-lambda
         env:
           ARTIFACT_BUCKET_NAME: ${{ vars.ARTIFACT_BUCKET_NAME }}
@@ -102,7 +102,7 @@ jobs:
           AWS_DEFAULT_REGION: ${{ vars.AWS_DEFAULT_REGION }}
         run: bash scripts/sign_lambda.sh
 
-      - name: Initialize Terraform backend
+      - name: Terraform Init
         working-directory: iac/env/${{ inputs.environment }}
         env:
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
@@ -115,11 +115,11 @@ jobs:
             -backend-config="bucket=$TF_STATE_BUCKET" \
             -backend-config="kms_key_id=$TF_STATE_KMS_KEY_ARN"
 
-      - name: Validate Terraform configuration
+      - name: Terraform Validate
         working-directory: iac/env/${{ inputs.environment }}
         run: terraform validate
 
-      - name: Generate Terraform plan
+      - name: Terraform Plan
         working-directory: iac/env/${{ inputs.environment }}
         env:
           TF_VAR_lambda_package_bucket: ${{ steps.sign-lambda.outputs.package_bucket }}
@@ -135,10 +135,10 @@ jobs:
             -var-file="$DEPLOYMENT_ENVIRONMENT.tfvars" \
             -out=tfplan
 
-      - name: Recheck deployment commit before apply
+      - name: Verify Deployment Commit Before Apply
         run: bash scripts/verify_commit.sh
 
-      - name: Apply Terraform plan
+      - name: Terraform Apply
         working-directory: iac/env/${{ inputs.environment }}
         run: |
           terraform apply \
@@ -147,17 +147,17 @@ jobs:
             -lock-timeout=5m \
             tfplan
 
-      - name: Retrieve deployment outputs
+      - name: Terraform Output
         id: deployment-outputs
         working-directory: iac/env/${{ inputs.environment }}
         run: bash ../../../scripts/deployment_outputs.sh "$DEPLOYMENT_ENVIRONMENT"
 
-      - name: Remove Terraform plan
+      - name: Terraform Plan Cleanup
         if: always()
         working-directory: iac/env/${{ inputs.environment }}
         run: rm -f tfplan
 
-      - name: Run post-deployment tests
+      - name: ${{ inputs.environment == 'staging' && 'Run Staging Integration Tests' || 'Run Production Smoke Test' }}
         id: post-deployment-tests
         env:
           HEALTH_ENDPOINT_URL: ${{ steps.deployment-outputs.outputs.health_endpoint_url }}
@@ -166,11 +166,11 @@ jobs:
           AWS_DEFAULT_REGION: ${{ vars.AWS_DEFAULT_REGION }}
         run: bash scripts/post_deployment_tests.sh "$DEPLOYMENT_ENVIRONMENT"
 
-      - name: Publish staging integration test summary
+      - name: Publish Staging Integration Test Summary
         if: ${{ always() && inputs.environment == 'staging' }}
         run: python scripts/integration_summary.py
 
-      - name: Publish production smoke test summary
+      - name: Publish Production Smoke Test Summary
         if: ${{ always() && inputs.environment == 'prod' }}
         env:
           SMOKE_TEST_OUTCOME: ${{ steps.post-deployment-tests.outcome }}
