@@ -1682,7 +1682,6 @@ data "aws_iam_policy_document" "waf_deployment" {
       "wafv2:GetLoggingConfiguration",
       "wafv2:DeleteLoggingConfiguration",
       "wafv2:AssociateWebACL",
-      "wafv2:GetWebACLForResource",
       "wafv2:ListResourcesForWebACL"
     ]
 
@@ -1773,6 +1772,21 @@ data "aws_iam_policy_document" "waf_deployment" {
       variable = "aws:RequestedRegion"
       values   = [var.resource_vars.region]
     }
+  }
+
+  # Association lookups are authorized against a wildcard Web ACL ARN.
+  # GetWebACL itself remains restricted to the environment-specific Web ACL.
+  statement {
+    sid    = "ReadWebACLAssociation"
+    effect = "Allow"
+
+    actions = [
+      "wafv2:GetWebACLForResource"
+    ]
+
+    resources = [
+      "arn:aws:wafv2:${var.resource_vars.region}:${data.aws_caller_identity.current.account_id}:regional/webacl/*/*"
+    ]
   }
 
   statement {
