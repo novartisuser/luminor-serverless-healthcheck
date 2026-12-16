@@ -1,3 +1,4 @@
+##### Tagging #####
 variable "resource_vars" {
   description = "Map of tags to pass to labels module"
 
@@ -10,6 +11,7 @@ variable "resource_vars" {
   })
 }
 
+##### GitHub Configuration #####
 variable "github_repository" {
   description = "GitHub repository in owner/repository format"
   type        = string
@@ -25,6 +27,7 @@ variable "github_repository_id" {
   type        = string
 }
 
+##### Deployment Environments #####
 variable "environments" {
   description = "Deployment environments"
   type        = set(string)

@@ -1,8 +1,16 @@
+##### Tagging #####
 variable "resource_name" {
   description = "Base name for WAF resources"
   type        = string
 }
 
+variable "resource_tags" {
+  description = "Tags applied to WAF resources"
+  type        = map(string)
+  default     = {}
+}
+
+##### Rate Limiting #####
 # variable "api_gateway_stage_arn" {
 #   description = "ARN of the API Gateway stage protected by WAF"
 #   type        = string
@@ -19,12 +27,7 @@ variable "rate_limit" {
   }
 }
 
-variable "resource_tags" {
-  description = "Tags applied to WAF resources"
-  type        = map(string)
-  default     = {}
-}
-
+##### Logging #####
 variable "log_group_arn" {
   description = "ARN of the CloudWatch log group for WAF logging"
   type        = string

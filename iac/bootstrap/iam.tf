@@ -12,11 +12,12 @@ module "deployment_labels" {
   source   = "../modules/labels"
   for_each = var.environments
 
+  ##### Tagging #####
   enabled     = true
   appname     = var.resource_vars.appname
   region      = var.resource_vars.region
-  attributes  = var.resource_vars.attributes
   environment = each.key
+  attributes  = var.resource_vars.attributes
   label_order = var.resource_vars.label_order
 }
 

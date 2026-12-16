@@ -1,5 +1,6 @@
 data "aws_caller_identity" "current" {}
 
+############ Labels Module ############
 module "labels" {
   source = "../../modules/labels"
 
@@ -121,6 +122,7 @@ data "aws_iam_policy_document" "application_kms" {
   }
 }
 
+############ KMS Module ############
 module "kms" {
   source = "../../modules/kms"
 
@@ -134,6 +136,7 @@ module "kms" {
   })
 }
 
+############ DynamoDB Module ############
 module "dynamodb" {
   source = "../../modules/dynamodb"
 
@@ -143,6 +146,7 @@ module "dynamodb" {
   resource_tags               = module.labels.tags
 }
 
+############ CloudWatch Module ############
 module "cloudwatch" {
   source = "../../modules/cloudwatch"
 
@@ -152,6 +156,7 @@ module "cloudwatch" {
   resource_tags     = module.labels.tags
 }
 
+############ IAM Roles Module ############
 module "roles" {
   source = "../../modules/roles"
 
@@ -169,6 +174,7 @@ module "roles" {
   resource_tags = module.labels.tags
 }
 
+############ VPC Module ############
 module "vpc" {
   source = "../../modules/vpc"
 
@@ -182,6 +188,7 @@ module "vpc" {
   resource_tags             = module.labels.tags
 }
 
+############ Lambda Module ############
 module "lambda" {
   source = "../../modules/lambda"
 
@@ -205,6 +212,7 @@ module "lambda" {
   depends_on = [module.vpc]
 }
 
+############ API Gateway Module ############
 module "api_gateway" {
   source = "../../modules/api-gateway"
 
@@ -221,6 +229,7 @@ module "api_gateway" {
   resource_tags          = module.labels.tags
 }
 
+############ WAF Module ############
 module "waf" {
   source = "../../modules/waf"
 

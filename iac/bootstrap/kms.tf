@@ -44,26 +44,30 @@ data "aws_iam_policy_document" "tfstate_kms" {
 module "kms" {
   source = "../modules/kms"
 
-  key_name    = "${module.labels.id}-tfstate"
-  description = "KMS key for Terraform state encryption"
-  key_policy  = data.aws_iam_policy_document.tfstate_kms.json
-
+  ##### Tagging #####
   resource_tags = {
     Purpose            = "terraform-state-encryption"
     DataClassification = "confidential"
   }
+
+  ##### Key Configuration #####
+  key_name    = "${module.labels.id}-tfstate"
+  description = "KMS key for Terraform state encryption"
+  key_policy  = data.aws_iam_policy_document.tfstate_kms.json
 }
 
 module "artifact_kms" {
   source   = "../modules/kms"
   for_each = var.environments
 
-  key_name    = "${module.deployment_labels[each.key].id}-artifacts"
-  description = "KMS key for ${each.key} Lambda artifact encryption"
-  key_policy  = data.aws_iam_policy_document.tfstate_kms.json
-
+  ##### Tagging #####
   resource_tags = merge(module.deployment_labels[each.key].tags, {
     Purpose            = "lambda-artifact-encryption"
     DataClassification = "confidential"
   })
+
+  ##### Key Configuration #####
+  key_name    = "${module.deployment_labels[each.key].id}-artifacts"
+  description = "KMS key for ${each.key} Lambda artifact encryption"
+  key_policy  = data.aws_iam_policy_document.tfstate_kms.json
 }

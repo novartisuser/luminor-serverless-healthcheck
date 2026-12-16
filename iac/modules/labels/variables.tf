@@ -1,3 +1,4 @@
+##### Tagging #####
 variable "enabled" {
   description = "Enable labels module"
   type        = bool
@@ -14,15 +15,15 @@ variable "region" {
   type        = string
 }
 
+variable "environment" {
+  description = "Deployment environment"
+  type        = string
+}
+
 variable "attributes" {
   description = "Additional resource attributes"
   type        = list(string)
   default     = []
-}
-
-variable "environment" {
-  description = "Deployment environment"
-  type        = string
 }
 
 variable "label_order" {
